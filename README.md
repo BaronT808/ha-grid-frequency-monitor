@@ -94,7 +94,7 @@ Für eigene Automationen stehen außerdem die Ereignisse oben zur Verfügung.
 ## Datenquellen und Lizenzen
 
 - **Energy-Charts:** Daten unter CC BY 4.0, Quelle: energy-charts.info. Abfragegrenze etwa 2 Anfragen pro Minute, deshalb mindestens 60 s Intervall.
-- **Gridradar:** Kostenloser Token unter gridradar.net. Jede Antwort enthält die Werte seit der letzten Abfrage. Im Test kamen die Werte mit dem kostenlosen Konto etwa 15 Minuten verzögert an. Für Warnungen und die Alarm-Bestätigung zählt Gridradar deshalb nicht (Werte älter als 10 Minuten bleiben außen vor), nur für den Quellenvergleich. Wichtig: Nicht denselben Token gleichzeitig in einem anderen Sensor nutzen. Gridradar merkt sich pro Konto, bis wohin abgefragt wurde, und begrenzt die Anfragen.
+- **Gridradar:** Kostenloser Token unter gridradar.net. Jede Antwort enthält die Werte seit der letzten Abfrage. Mit dem kostenlosen Konto kommen die Werte 15 Minuten verzögert an, genauso wie auf der Gridradar-Webseite. Echtzeit-Messreihen (`frequency-rt`, `frequency-mean-1s-rt`) gibt es nur mit einem individuellen, kostenpflichtigen Konto und Auswahl einzelner Messstationen. Für Warnungen und die Alarm-Bestätigung zählt Gridradar deshalb nicht (Werte älter als 10 Minuten bleiben außen vor), nur für den Quellenvergleich. Wichtig: Nicht denselben Token gleichzeitig in einem anderen Sensor nutzen. Gridradar merkt sich pro Konto, bis wohin abgefragt wurde, und begrenzt die Anfragen.
 - **netzfrequenzmessung.de:** Privat betriebene Messung, laut Betreiber nur für die private Nutzung freigegeben, höchstens eine Abfrage pro Sekunde. Die Integration fragt alle 10 Sekunden ab. Standardmäßig **aus**.
 - **Elexon BMRS:** Öffentliches API ohne Schlüssel, BMRS Data Licence.
 

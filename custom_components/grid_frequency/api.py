@@ -194,6 +194,16 @@ class GridradarSource(FrequencySource):
         ) as response:
             self._check_status(response)
             payload: Any = await response.json(content_type=None)
+        # Errors may also come as a table: {"columns": ["code", "msg"],
+        # "data": [[429, "Limitation: minimum request interval"]]}
+        if isinstance(payload, dict) and payload.get("columns") == ["code", "msg"]:
+            rows = payload.get("data") or [[None, ""]]
+            code, message = (list(rows[0]) + [None, ""])[:2]
+            if code == 429:
+                raise SourceRateLimited(None)
+            if code in (401, 403):
+                raise SourceAuthError(str(message))
+            raise SourceError(f"Gridradar: {code} {message}")
         if isinstance(payload, dict) and payload.get("error"):
             message = str(payload.get("error"))
             if "token" in message.lower() or "auth" in message.lower():

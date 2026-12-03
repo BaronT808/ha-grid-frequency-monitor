@@ -215,3 +215,11 @@ from custom_components.grid_frequency.logic import confirm_level  # noqa: E402
 )
 def test_confirm_level(raw, others, expected):
     assert confirm_level(raw, others) == expected
+
+
+def test_gridradar_timestamp_without_timezone():
+    # Format from the Gridradar documentation example
+    payload = [{"target": "x", "datapoints": [[49.9897, "2021-05-26 02:36:17.300"]]}]
+    ts, value = parse_gridradar(payload)[0]
+    assert value == 49.9897
+    assert ts.isoformat() == "2021-05-26T02:36:17.300000+00:00"
