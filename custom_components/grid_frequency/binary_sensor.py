@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -51,12 +53,15 @@ class SourceConnectivitySensor(GridFrequencyEntity, BinarySensorEntity):
         return data.sources_available.get(self._source_id)
 
     @property
-    def extra_state_attributes(self) -> dict[str, str] | None:
-        """Return the last error, if any."""
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return details about the last data of this source."""
         data = self.coordinator.data
-        if data and self._source_id in data.source_errors:
-            return {"last_error": data.source_errors[self._source_id]}
-        return None
+        if data is None:
+            return None
+        attrs: dict[str, Any] = dict(data.source_info.get(self._source_id, {}))
+        if self._source_id in data.source_errors:
+            attrs["last_error"] = data.source_errors[self._source_id]
+        return attrs or None
 
 
 class LocalMismatchSensor(GridFrequencyEntity, BinarySensorEntity):

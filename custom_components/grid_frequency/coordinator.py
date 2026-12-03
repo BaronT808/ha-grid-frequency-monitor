@@ -95,6 +95,7 @@ class GridFrequencyData:
     data_age_seconds: float | None = None
     sources_available: dict[str, bool] = field(default_factory=dict)
     source_errors: dict[str, str] = field(default_factory=dict)
+    source_info: dict[str, dict[str, Any]] = field(default_factory=dict)
     source_difference_mhz: float | None = None
     local_frequency: float | None = None
     local_deviation_mhz: float | None = None
@@ -236,7 +237,14 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 self._set_available(source_id, False, str(err))
                 continue
             added = self.buffers[source_id].add(samples)
-            _LOGGER.debug("%s: %s samples, %s new", source_id, len(samples), added)
+            _LOGGER.debug(
+                "%s: %s samples, %s new, first %s, last %s",
+                source_id,
+                len(samples),
+                added,
+                samples[0][0].isoformat() if samples else None,
+                samples[-1][0].isoformat() if samples else None,
+            )
             self._set_available(source_id, True)
 
     def _pick_reference(self, now: datetime) -> str | None:
@@ -297,6 +305,16 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
             sources_available={k: bool(v) for k, v in self._available.items()},
             source_errors=dict(self._errors),
         )
+        for source_id, buffer in self.buffers.items():
+            newest = buffer.newest
+            data.source_info[source_id] = {
+                "last_sample": newest[0].isoformat() if newest else None,
+                "last_value": newest[1] if newest else None,
+                "age_seconds": round((now - newest[0]).total_seconds())
+                if newest
+                else None,
+                "buffered_samples": len(buffer),
+            }
 
         reference = self._pick_reference(now)
         stats: Stats | None = None
