@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="custom_components/grid_frequency/brand/dark_logo.png">
+    <img alt="Grid Frequency Monitor" src="custom_components/grid_frequency/brand/logo.png" height="110">
+  </picture>
+</p>
+
 # Grid Frequency Monitor
 
 Überwacht die Netzfrequenz in Home Assistant, bewertet sie in Warnstufen und meldet auffällige Netzschwankungen.
@@ -35,6 +42,9 @@
 Alle Werte lassen sich in den Optionen ändern.
 
 ## Installation
+
+Ab Home Assistant 2026.3 zeigt HA das Logo der Integration direkt an (Ordner `brand/`).
+
 
 1. HACS → Integrationen → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/BaronT808/ha-grid-frequency-monitor`, Kategorie *Integration*
 2. „Grid Frequency Monitor“ herunterladen, Home Assistant neu starten
