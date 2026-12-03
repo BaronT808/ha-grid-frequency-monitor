@@ -1,3 +1,5 @@
+# Managed by Grid Frequency Monitor – this file is installed and updated automatically.
+# Changes here are overwritten on the next update. Copy it under another name to customise.
 blueprint:
   name: Grid Frequency Monitor – Benachrichtigung / Notification
   description: >-
@@ -10,7 +12,7 @@ blueprint:
     {{ new_status }}, {{ old_status }}, {{ frequency }}, {{ worst_deviation_mhz }},
     {{ area }}, {{ event_kind }} (status / cleared / local_mismatch).
   domain: automation
-  source_url: https://github.com/BaronT808/ha-grid-frequency-monitor/blob/main/blueprints/automation/grid_frequency/grid_frequency_alert.yaml
+  source_url: https://github.com/BaronT808/ha-grid-frequency-monitor/blob/main/custom_components/grid_frequency/blueprints/grid_frequency_alert.yaml
   input:
     min_level:
       name: Minimum level / Mindeststufe
