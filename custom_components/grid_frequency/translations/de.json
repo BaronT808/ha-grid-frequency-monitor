@@ -18,42 +18,6 @@
         "data_description": {
           "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden."
         }
-      }
-    },
-    "error": {
-      "cannot_connect": "Die Datenquelle ist nicht erreichbar. Bitte später erneut versuchen.",
-      "invalid_auth": "Der Gridradar-Token wurde abgelehnt."
-    },
-    "abort": {
-      "already_configured": "Dieses Synchrongebiet ist bereits eingerichtet."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Optionen Grid Frequency Monitor",
-        "description": "Grenzwerte sind Abweichungen von 50 Hz in mHz (100 mHz = 0,1 Hz).",
-        "data": {
-          "gridradar_token": "Gridradar-API-Token (optional)",
-          "threshold_noticeable": "Auffällig ab",
-          "threshold_warning": "Warnung ab",
-          "threshold_alarm": "Alarm ab",
-          "threshold_critical": "Kritisch ab",
-          "ignore_hour_change": "„Auffällig“ um die volle Stunde ignorieren",
-          "hold_minutes": "Haltezeit, bevor der Status zurückgeht",
-          "local_sensors": "Lokale Frequenzsensoren (optional)",
-          "local_tolerance": "Erlaubte lokale Abweichung",
-          "scan_interval": "Abfrageintervall",
-          "use_netzfrequenzmessung": "netzfrequenzmessung.de nutzen (nur private Nutzung)"
-        },
-        "data_description": {
-          "ignore_hour_change": "Frequenzsprünge zur vollen Stunde entstehen durch den Stromhandel und sind normal. Warnungen und höher werden trotzdem gemeldet.",
-          "hold_minutes": "Ein höherer Status wird sofort gemeldet, aber erst nach dieser Zeit ohne neue Überschreitung zurückgenommen. Verhindert Flattern.",
-          "local_sensors": "Frequenzsensoren deiner eigenen Geräte (Wechselrichter, Zwischenstecker, Akkus). Ihr Median wird mit dem Referenzwert verglichen.",
-          "local_tolerance": "Einfache Messgeräte sind nur auf etwa ±100 mHz genau – daher nicht zu klein wählen.",
-          "scan_interval": "Energy-Charts erlaubt etwa zwei Abfragen pro Minute. Jede Abfrage holt alle Sekundenwerte seit der letzten.",
-          "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden."
-        }
       },
       "notify": {
         "title": "Benachrichtigungen",
@@ -77,6 +41,77 @@
           "notify_critical_push": "Nur Companion-App: Alarm und Kritisch kommen auch bei „Nicht stören“ und Lautlos durch.",
           "tts_entity": "Nötig für Durchsagen, z. B. Google Translate, Piper oder Home Assistant Cloud.",
           "tts_media_players": "Durchsagen sind kurz und ohne Emojis."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Datenquelle ist nicht erreichbar. Bitte später erneut versuchen.",
+      "invalid_auth": "Der Gridradar-Token wurde abgelehnt.",
+      "tts_incomplete": "Für Durchsagen bitte sowohl eine Sprachausgabe als auch mindestens einen Lautsprecher wählen."
+    },
+    "abort": {
+      "already_configured": "Dieses Synchrongebiet ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "notify": {
+        "title": "Benachrichtigungen",
+        "description": "Wähle, wann und wohin Grid Frequency Monitor dich benachrichtigt. Die Texte folgen der Sprache deines Home Assistant. Alle Ziele leer lassen = keine Benachrichtigungen.",
+        "data": {
+          "notify_min_level": "Benachrichtigen ab Status",
+          "notify_on_clear": "Entwarnung melden",
+          "notify_local_mismatch": "Melden, wenn eigene Geräte abweichen",
+          "notify_source_outage": "Melden, wenn eine Datenquelle ausfällt",
+          "notify_persistent": "In den Home-Assistant-Benachrichtigungen anzeigen",
+          "notify_services": "Benachrichtigungsdienste (z. B. Companion-App)",
+          "notify_entities": "Benachrichtigungs-Entitäten",
+          "notify_critical_push": "Kritischer Push bei Alarm und Kritisch",
+          "tts_entity": "Sprachausgabe (Text-to-Speech)",
+          "tts_media_players": "Lautsprecher für Durchsagen"
+        },
+        "data_description": {
+          "notify_min_level": "Eine Benachrichtigung kommt, sobald der Status auf diese Stufe oder höher steigt. „Aus“ schaltet Status-Meldungen ab.",
+          "notify_local_mismatch": "Funktioniert nur mit lokalen Frequenzsensoren von der vorigen Seite.",
+          "notify_services": "Klassische Benachrichtigungsdienste wie mobile_app_… für deine Handys oder Messenger.",
+          "notify_critical_push": "Nur Companion-App: Alarm und Kritisch kommen auch bei „Nicht stören“ und Lautlos durch.",
+          "tts_entity": "Nötig für Durchsagen, z. B. Google Translate, Piper oder Home Assistant Cloud.",
+          "tts_media_players": "Durchsagen sind kurz und ohne Emojis."
+        }
+      },
+      "settings": {
+        "title": "Optionen Grid Frequency Monitor",
+        "description": "Grenzwerte sind Abweichungen von 50 Hz in mHz (100 mHz = 0,1 Hz).",
+        "data": {
+          "gridradar_token": "Gridradar-API-Token (optional)",
+          "threshold_noticeable": "Auffällig ab",
+          "threshold_warning": "Warnung ab",
+          "threshold_alarm": "Alarm ab",
+          "threshold_critical": "Kritisch ab",
+          "ignore_hour_change": "„Auffällig“ um die volle Stunde ignorieren",
+          "hold_minutes": "Haltezeit, bevor der Status zurückgeht",
+          "local_sensors": "Lokale Frequenzsensoren (optional)",
+          "local_tolerance": "Erlaubte lokale Abweichung",
+          "scan_interval": "Abfrageintervall",
+          "use_netzfrequenzmessung": "netzfrequenzmessung.de nutzen (nur private Nutzung)",
+          "confirm_alarm": "Alarm durch zweite Quelle bestätigen"
+        },
+        "data_description": {
+          "ignore_hour_change": "Frequenzsprünge zur vollen Stunde entstehen durch den Stromhandel und sind normal. Warnungen und höher werden trotzdem gemeldet.",
+          "hold_minutes": "Ein höherer Status wird sofort gemeldet, aber erst nach dieser Zeit ohne neue Überschreitung zurückgenommen. Verhindert Flattern.",
+          "local_sensors": "Frequenzsensoren deiner eigenen Geräte (Wechselrichter, Zwischenstecker, Akkus). Ihr Median wird mit dem Referenzwert verglichen.",
+          "local_tolerance": "Einfache Messgeräte sind nur auf etwa ±100 mHz genau – daher nicht zu klein wählen.",
+          "scan_interval": "Energy-Charts erlaubt etwa zwei Abfragen pro Minute. Jede Abfrage holt alle Sekundenwerte seit der letzten.",
+          "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden.",
+          "confirm_alarm": "Alarm und Kritisch werden erst gemeldet, wenn eine zweite Quelle das ebenfalls sieht (bis zu etwa 2 Minuten später). Bis dahin zeigt der Status Warnung. Ohne zweite Quelle ohne Wirkung."
+        }
+      },
+      "init": {
+        "title": "Grid Frequency Monitor",
+        "description": "Was möchtest du einstellen?",
+        "menu_options": {
+          "settings": "Grenzwerte, Quellen & lokale Sensoren",
+          "notify": "Benachrichtigungen"
         }
       }
     },

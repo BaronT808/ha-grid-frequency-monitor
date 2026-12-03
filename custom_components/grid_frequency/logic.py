@@ -377,6 +377,25 @@ def evaluate_level(
     return level
 
 
+def confirm_level(raw_level: str, other_levels: list[str]) -> tuple[str, bool]:
+    """Require a second source before reporting alarm or critical.
+
+    Returns the level to report and whether a confirmation is pending.
+    Below alarm nothing changes. Without another fresh source the raw
+    level stands, because missing a real event is worse than a false one.
+    An unconfirmed alarm is reported as warning until a second source
+    sees at least alarm as well.
+    """
+    if severity(raw_level) < severity(STATUS_ALARM) or not other_levels:
+        return raw_level, False
+    confirmed = max(other_levels, key=severity)
+    if severity(confirmed) >= severity(raw_level):
+        return raw_level, False
+    if severity(confirmed) >= severity(STATUS_ALARM):
+        return confirmed, True
+    return STATUS_WARNING, True
+
+
 class StatusTracker:
     """Escalate immediately, de-escalate only after a hold time."""
 

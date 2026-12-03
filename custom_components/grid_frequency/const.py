@@ -46,6 +46,7 @@ CONF_IGNORE_HOUR_CHANGE: Final = "ignore_hour_change"
 CONF_LOCAL_SENSORS: Final = "local_sensors"
 CONF_LOCAL_TOLERANCE: Final = "local_tolerance"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
+CONF_CONFIRM_ALARM: Final = "confirm_alarm"
 
 # Notification options
 CONF_NOTIFY_MIN_LEVEL: Final = "notify_min_level"
@@ -125,6 +126,9 @@ EVAL_WINDOW_SECONDS: Final = 60
 BUFFER_SECONDS: Final = 15 * 60
 FETCH_LOOKBACK_SECONDS: Final = 5 * 60
 STALE_AFTER_SECONDS: Final = 10 * 60
+# A second source lags up to ~2 min, so it is checked over a longer window
+CONFIRM_WINDOW_SECONDS: Final = 5 * 60
+DEFAULT_CONFIRM_ALARM: Final = True
 LOCAL_MISMATCH_SECONDS: Final = 120  # mismatch must persist this long
 
 # Hour change: deterministic frequency deviations around the full hour

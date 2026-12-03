@@ -27,6 +27,7 @@ from .const import (
     AREA_GREAT_BRITAIN,
     BUFFER_SECONDS,
     CONF_AREA,
+    CONF_CONFIRM_ALARM,
     CONF_GRIDRADAR_TOKEN,
     CONF_HOLD_MINUTES,
     CONF_IGNORE_HOUR_CHANGE,
@@ -38,6 +39,8 @@ from .const import (
     CONF_THRESHOLD_NOTICEABLE,
     CONF_THRESHOLD_WARNING,
     CONF_USE_NETZFREQUENZMESSUNG,
+    CONFIRM_WINDOW_SECONDS,
+    DEFAULT_CONFIRM_ALARM,
     DEFAULT_HOLD_MINUTES,
     DEFAULT_IGNORE_HOUR_CHANGE,
     DEFAULT_LOCAL_TOLERANCE,
@@ -66,6 +69,7 @@ from .logic import (
     Stats,
     StatusTracker,
     compute_stats,
+    confirm_level,
     evaluate_level,
     local_median,
     severity,
@@ -85,6 +89,7 @@ class GridFrequencyData:
 
     status: str = STATUS_NO_DATA
     raw_level: str | None = None
+    awaiting_confirmation: bool = False
     stats: Stats | None = None
     reference_source: str | None = None
     data_age_seconds: float | None = None
@@ -165,6 +170,9 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         self.local_sensors: list[str] = list(options.get(CONF_LOCAL_SENSORS, []))
         self.local_tolerance = float(
             options.get(CONF_LOCAL_TOLERANCE, DEFAULT_LOCAL_TOLERANCE)
+        )
+        self.confirm_alarm = bool(
+            options.get(CONF_CONFIRM_ALARM, DEFAULT_CONFIRM_ALARM)
         )
         self._status_tracker = StatusTracker(
             float(options.get(CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES))
@@ -250,6 +258,20 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 best, best_ts = source_id, newest[0]
         return best
 
+    def _other_levels(self, reference: str, now: datetime) -> list[str]:
+        """Levels seen by the other fresh sources over a longer window."""
+        levels: list[str] = []
+        for source_id, buffer in self.buffers.items():
+            newest = buffer.newest
+            if source_id == reference or newest is None:
+                continue
+            if (now - newest[0]).total_seconds() > STALE_AFTER_SECONDS:
+                continue
+            other = compute_stats(buffer.window(CONFIRM_WINDOW_SECONDS))
+            if other is not None:
+                levels.append(evaluate_level(other, self.thresholds, False))
+        return levels
+
     def _read_local(self) -> tuple[float | None, int]:
         values: list[float] = []
         for entity_id in self.local_sensors:
@@ -290,7 +312,12 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
             data.raw_level = evaluate_level(
                 stats, self.thresholds, self.ignore_hour_change
             )
-            data.status = self._status_tracker.update(data.raw_level, stats.newest)
+            level = data.raw_level
+            if self.confirm_alarm:
+                level, data.awaiting_confirmation = confirm_level(
+                    data.raw_level, self._other_levels(reference, now)
+                )
+            data.status = self._status_tracker.update(level, stats.newest)
 
         if SOURCE_GRIDRADAR in self.buffers and SOURCE_ENERGY_CHARTS in self.buffers:
             data.source_difference_mhz = source_difference_mhz(

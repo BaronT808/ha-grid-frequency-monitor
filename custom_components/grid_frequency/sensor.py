@@ -184,6 +184,7 @@ class GridFrequencySensor(GridFrequencyEntity, SensorEntity):
             thresholds = self.coordinator.thresholds
             attrs: dict[str, Any] = {
                 "raw_level": data.raw_level if data else None,
+                "awaiting_confirmation": data.awaiting_confirmation if data else False,
                 "reference_source": data.reference_source if data else None,
                 "threshold_noticeable_mhz": thresholds[CONF_THRESHOLD_NOTICEABLE],
                 "threshold_warning_mhz": thresholds[CONF_THRESHOLD_WARNING],

@@ -16,6 +16,7 @@
   | Kontinentaleuropa | [netzfrequenzmessung.de](https://www.netzfrequenzmessung.de) (optional) | nein, **nur private Nutzung** | 3-s-Mittelwert | wenige Sekunden |
   | Großbritannien | [Elexon BMRS](https://bmrs.elexon.co.uk) | nein | 15 s | ca. 2 min |
 - **Status** mit Haltezeit gegen Flattern: Normal · Auffällig · Warnung · Alarm · Kritisch
+- **Bestätigung durch zweite Quelle:** Alarm und Kritisch erst, wenn eine zweite Quelle die Abweichung ebenfalls sieht. Bis dahin zeigt der Status Warnung. Schützt vor Fehlalarmen durch einen falschen Messwert.
 - **Lokaler Vergleich:** Frequenzsensoren eigener Geräte (Wechselrichter, Zwischenstecker, Akkus) werden mit dem Referenzwert verglichen. Eine anhaltende Abweichung kann auf eine Netzauftrennung oder ein lokales Problem hinweisen.
 - **Stundenwechsel-Filter:** Die normalen Frequenzsprünge zur vollen Stunde lösen kein „Auffällig“ aus.
 - **Benachrichtigungen direkt in der Integration einstellbar:** Handy-Push (auch als kritischer Push), Benachrichtigungs-Entitäten, Sprachdurchsagen, HA-Benachrichtigungen
@@ -67,7 +68,7 @@ Referenz ist immer die Quelle mit dem neuesten Messwert.
 
 ## Benachrichtigungen
 
-Alles direkt in der Integration, ohne Automation oder Blueprint: Einstellungen → Geräte & Dienste → Grid Frequency Monitor → **Konfigurieren**. Nach den Grenzwerten folgt die Seite **Benachrichtigungen**:
+Alles direkt in der Integration, ohne Automation oder Blueprint. Die Seite kommt schon bei der Einrichtung und lässt sich später jederzeit ändern: Einstellungen → Geräte & Dienste → Grid Frequency Monitor → **Konfigurieren** → **Benachrichtigungen**.
 
 | Einstellung | Bedeutung |
 |---|---|

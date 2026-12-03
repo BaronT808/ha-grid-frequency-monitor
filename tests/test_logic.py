@@ -195,3 +195,23 @@ def test_mismatch_needs_duration():
     assert tracker.update(-400, 300, T0 + timedelta(seconds=120))
     assert not tracker.update(100, 300, T0 + timedelta(seconds=130))
     assert not tracker.update(None, 300, T0 + timedelta(seconds=140))
+
+
+# --- confirmation by a second source -----------------------------------------
+
+from custom_components.grid_frequency.logic import confirm_level  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("raw", "others", "expected"),
+    [
+        ("warning", ["normal"], ("warning", False)),  # below alarm: unchanged
+        ("alarm", [], ("alarm", False)),  # no second source: trust it
+        ("alarm", ["normal"], ("warning", True)),  # not confirmed yet
+        ("alarm", ["alarm"], ("alarm", False)),
+        ("critical", ["alarm"], ("alarm", True)),
+        ("critical", ["normal", "critical"], ("critical", False)),
+    ],
+)
+def test_confirm_level(raw, others, expected):
+    assert confirm_level(raw, others) == expected

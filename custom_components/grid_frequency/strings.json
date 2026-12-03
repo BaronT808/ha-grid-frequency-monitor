@@ -18,42 +18,6 @@
         "data_description": {
           "use_netzfrequenzmessung": "Near real-time 3-second values from a privately run measurement. Only for private use; polled every 10 seconds."
         }
-      }
-    },
-    "error": {
-      "cannot_connect": "The data source could not be reached. Please try again later.",
-      "invalid_auth": "The Gridradar token was rejected."
-    },
-    "abort": {
-      "already_configured": "This synchronous area is already set up."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Grid Frequency Monitor options",
-        "description": "Thresholds are deviations from 50 Hz in mHz (100 mHz = 0.1 Hz).",
-        "data": {
-          "gridradar_token": "Gridradar API token (optional)",
-          "threshold_noticeable": "Noticeable from",
-          "threshold_warning": "Warning from",
-          "threshold_alarm": "Alarm from",
-          "threshold_critical": "Critical from",
-          "ignore_hour_change": "Ignore 'noticeable' around the full hour",
-          "hold_minutes": "Hold time before the status steps down",
-          "local_sensors": "Local frequency sensors (optional)",
-          "local_tolerance": "Allowed local deviation",
-          "scan_interval": "Update interval",
-          "use_netzfrequenzmessung": "Use netzfrequenzmessung.de (private use only)"
-        },
-        "data_description": {
-          "ignore_hour_change": "Frequency jumps at the full hour are caused by electricity trading and are normal. Warnings and above are still reported.",
-          "hold_minutes": "A higher status is reported at once, but only cleared after this time without new exceedances. Prevents flapping.",
-          "local_sensors": "Frequency sensors of your own devices (inverters, smart plugs, batteries). Their median is compared with the reference value.",
-          "local_tolerance": "Simple meters are only accurate to about ±100 mHz, so do not set this too low.",
-          "scan_interval": "Energy-Charts allows about two requests per minute. Every poll fetches all 1-second values since the last one.",
-          "use_netzfrequenzmessung": "Near real-time 3-second values from a privately run measurement. Only for private use; polled every 10 seconds."
-        }
       },
       "notify": {
         "title": "Notifications",
@@ -77,6 +41,77 @@
           "notify_critical_push": "Companion app only: alarm and critical break through 'do not disturb' and silent mode.",
           "tts_entity": "Needed for announcements, e.g. Google Translate, Piper or Home Assistant Cloud.",
           "tts_media_players": "Announcements are short and spoken without emojis."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The data source could not be reached. Please try again later.",
+      "invalid_auth": "The Gridradar token was rejected.",
+      "tts_incomplete": "For announcements choose both a text-to-speech engine and at least one speaker."
+    },
+    "abort": {
+      "already_configured": "This synchronous area is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "notify": {
+        "title": "Notifications",
+        "description": "Choose when and where Grid Frequency Monitor notifies you. Texts follow your Home Assistant language. Leave all targets empty for no notifications.",
+        "data": {
+          "notify_min_level": "Notify from status",
+          "notify_on_clear": "Notify when it is back to normal",
+          "notify_local_mismatch": "Notify when own devices disagree",
+          "notify_source_outage": "Notify when a data source fails",
+          "notify_persistent": "Show in Home Assistant notifications",
+          "notify_services": "Notify services (e.g. Companion app)",
+          "notify_entities": "Notify entities",
+          "notify_critical_push": "Critical push for alarm and critical",
+          "tts_entity": "Text-to-speech engine",
+          "tts_media_players": "Speakers for announcements"
+        },
+        "data_description": {
+          "notify_min_level": "A notification is sent when the status rises to this level or higher. 'Off' disables status notifications.",
+          "notify_local_mismatch": "Only works with local frequency sensors configured on the previous page.",
+          "notify_services": "Classic notify services such as mobile_app_… for your phones, or messengers.",
+          "notify_critical_push": "Companion app only: alarm and critical break through 'do not disturb' and silent mode.",
+          "tts_entity": "Needed for announcements, e.g. Google Translate, Piper or Home Assistant Cloud.",
+          "tts_media_players": "Announcements are short and spoken without emojis."
+        }
+      },
+      "settings": {
+        "title": "Grid Frequency Monitor options",
+        "description": "Thresholds are deviations from 50 Hz in mHz (100 mHz = 0.1 Hz).",
+        "data": {
+          "gridradar_token": "Gridradar API token (optional)",
+          "threshold_noticeable": "Noticeable from",
+          "threshold_warning": "Warning from",
+          "threshold_alarm": "Alarm from",
+          "threshold_critical": "Critical from",
+          "ignore_hour_change": "Ignore 'noticeable' around the full hour",
+          "hold_minutes": "Hold time before the status steps down",
+          "local_sensors": "Local frequency sensors (optional)",
+          "local_tolerance": "Allowed local deviation",
+          "scan_interval": "Update interval",
+          "use_netzfrequenzmessung": "Use netzfrequenzmessung.de (private use only)",
+          "confirm_alarm": "Confirm alarm by a second source"
+        },
+        "data_description": {
+          "ignore_hour_change": "Frequency jumps at the full hour are caused by electricity trading and are normal. Warnings and above are still reported.",
+          "hold_minutes": "A higher status is reported at once, but only cleared after this time without new exceedances. Prevents flapping.",
+          "local_sensors": "Frequency sensors of your own devices (inverters, smart plugs, batteries). Their median is compared with the reference value.",
+          "local_tolerance": "Simple meters are only accurate to about ±100 mHz, so do not set this too low.",
+          "scan_interval": "Energy-Charts allows about two requests per minute. Every poll fetches all 1-second values since the last one.",
+          "use_netzfrequenzmessung": "Near real-time 3-second values from a privately run measurement. Only for private use; polled every 10 seconds.",
+          "confirm_alarm": "Alarm and critical are only reported when a second source sees it too (up to about 2 minutes later). Until then the status shows warning. Has no effect with only one source."
+        }
+      },
+      "init": {
+        "title": "Grid Frequency Monitor",
+        "description": "What would you like to change?",
+        "menu_options": {
+          "settings": "Thresholds, sources & local sensors",
+          "notify": "Notifications"
         }
       }
     },
