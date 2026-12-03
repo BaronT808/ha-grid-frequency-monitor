@@ -93,7 +93,8 @@ class GridFrequencyData:
     stats: Stats | None = None
     reference_source: str | None = None
     data_age_seconds: float | None = None
-    sources_available: dict[str, bool] = field(default_factory=dict)
+    # None = no answer yet (e.g. waiting because of a rate limit)
+    sources_available: dict[str, bool | None] = field(default_factory=dict)
     source_errors: dict[str, str] = field(default_factory=dict)
     source_info: dict[str, dict[str, Any]] = field(default_factory=dict)
     source_difference_mhz: float | None = None
@@ -302,7 +303,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         await self._async_poll_sources()
         now = datetime.now(tz=UTC)
         data = GridFrequencyData(
-            sources_available={k: bool(v) for k, v in self._available.items()},
+            sources_available=dict(self._available),
             source_errors=dict(self._errors),
         )
         for source_id, buffer in self.buffers.items():

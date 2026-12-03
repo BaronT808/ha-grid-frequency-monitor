@@ -12,7 +12,7 @@
   | Gebiet | Quelle | Konto | Auflösung | Verzögerung |
   |---|---|---|---|---|
   | Kontinentaleuropa | [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE) | nein | 1 s | ca. 1–2 min |
-  | Kontinentaleuropa | [Gridradar](https://gridradar.net) (optional) | kostenloser Token | 1 s, europäischer Median | ca. 1 min |
+  | Kontinentaleuropa | [Gridradar](https://gridradar.net) (optional) | kostenloser Token | 1 s, europäischer Median | im Test ca. 15 min (kostenloses Konto) |
   | Kontinentaleuropa | [netzfrequenzmessung.de](https://www.netzfrequenzmessung.de) (optional) | nein, **nur private Nutzung** | 3-s-Mittelwert | wenige Sekunden |
   | Großbritannien | [Elexon BMRS](https://bmrs.elexon.co.uk) | nein | 15 s | ca. 2 min |
 - **Status** mit Haltezeit gegen Flattern: Normal · Auffällig · Warnung · Alarm · Kritisch
@@ -94,7 +94,7 @@ Für eigene Automationen stehen außerdem die Ereignisse oben zur Verfügung.
 ## Datenquellen und Lizenzen
 
 - **Energy-Charts:** Daten unter CC BY 4.0, Quelle: energy-charts.info. Abfragegrenze etwa 2 Anfragen pro Minute, deshalb mindestens 60 s Intervall.
-- **Gridradar:** Kostenloser Token unter gridradar.net. Jede Antwort enthält alle Werte seit der letzten Abfrage.
+- **Gridradar:** Kostenloser Token unter gridradar.net. Jede Antwort enthält die Werte seit der letzten Abfrage. Im Test kamen die Werte mit dem kostenlosen Konto etwa 15 Minuten verzögert an. Für Warnungen und die Alarm-Bestätigung zählt Gridradar deshalb nicht (Werte älter als 10 Minuten bleiben außen vor), nur für den Quellenvergleich. Wichtig: Nicht denselben Token gleichzeitig in einem anderen Sensor nutzen. Gridradar merkt sich pro Konto, bis wohin abgefragt wurde, und begrenzt die Anfragen.
 - **netzfrequenzmessung.de:** Privat betriebene Messung, laut Betreiber nur für die private Nutzung freigegeben, höchstens eine Abfrage pro Sekunde. Die Integration fragt alle 10 Sekunden ab. Standardmäßig **aus**.
 - **Elexon BMRS:** Öffentliches API ohne Schlüssel, BMRS Data Licence.
 

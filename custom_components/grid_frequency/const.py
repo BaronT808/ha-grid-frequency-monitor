@@ -123,7 +123,9 @@ FAST_SOURCE_INTERVAL: Final = 10  # seconds
 
 # Evaluation windows
 EVAL_WINDOW_SECONDS: Final = 60
-BUFFER_SECONDS: Final = 15 * 60
+# Long enough to overlap with delayed sources (free Gridradar data
+# arrived about 15 minutes late in practice) for the source comparison.
+BUFFER_SECONDS: Final = 30 * 60
 FETCH_LOOKBACK_SECONDS: Final = 5 * 60
 STALE_AFTER_SECONDS: Final = 10 * 60
 # A second source lags up to ~2 min, so it is checked over a longer window
