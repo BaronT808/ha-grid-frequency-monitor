@@ -48,19 +48,31 @@ from .const import (
     CONF_IGNORE_HOUR_CHANGE,
     CONF_LOCAL_SENSORS,
     CONF_LOCAL_TOLERANCE,
+    CONF_NOTIFY_CRITICAL_PUSH,
+    CONF_NOTIFY_ENTITIES,
+    CONF_NOTIFY_LOCAL_MISMATCH,
+    CONF_NOTIFY_MIN_LEVEL,
+    CONF_NOTIFY_ON_CLEAR,
+    CONF_NOTIFY_PERSISTENT,
+    CONF_NOTIFY_SERVICES,
+    CONF_NOTIFY_SOURCE_OUTAGE,
     CONF_SCAN_INTERVAL,
     CONF_THRESHOLD_ALARM,
     CONF_THRESHOLD_CRITICAL,
     CONF_THRESHOLD_NOTICEABLE,
     CONF_THRESHOLD_WARNING,
+    CONF_TTS_ENTITY,
+    CONF_TTS_MEDIA_PLAYERS,
     CONF_USE_NETZFREQUENZMESSUNG,
     DEFAULT_HOLD_MINUTES,
     DEFAULT_IGNORE_HOUR_CHANGE,
     DEFAULT_LOCAL_TOLERANCE,
+    DEFAULT_NOTIFY_MIN_LEVEL,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_THRESHOLDS,
     DOMAIN,
     MIN_SCAN_INTERVAL,
+    NOTIFY_LEVEL_OPTIONS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -207,7 +219,11 @@ def _number(minimum: float, maximum: float, step: float, unit: str) -> NumberSel
 
 
 class GridFrequencyOptionsFlow(OptionsFlow):
-    """Thresholds, local sensors and the Gridradar token."""
+    """Thresholds, sources and local sensors, then notifications."""
+
+    def __init__(self) -> None:
+        """Initialise the flow."""
+        self._options: dict[str, Any] = {}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -239,7 +255,8 @@ class GridFrequencyOptionsFlow(OptionsFlow):
                 new_options = {**user_input}
                 if area == AREA_CONTINENTAL_EUROPE:
                     new_options[CONF_GRIDRADAR_TOKEN] = token
-                return self.async_create_entry(data=new_options)
+                self._options = new_options
+                return await self.async_step_notify()
 
         defaults = DEFAULT_THRESHOLDS[area]
         current = {**defaults, **options}
@@ -307,4 +324,94 @@ class GridFrequencyOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="init", data_schema=vol.Schema(fields), errors=errors
+        )
+
+    async def async_step_notify(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Where and when to send notifications."""
+        options = dict(self.config_entry.options)
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            has_tts = bool(user_input.get(CONF_TTS_ENTITY))
+            has_players = bool(user_input.get(CONF_TTS_MEDIA_PLAYERS))
+            if has_tts != has_players:
+                errors["base"] = "tts_incomplete"
+            else:
+                return self.async_create_entry(data={**self._options, **user_input})
+
+        notify_services = sorted(
+            name
+            for name in self.hass.services.async_services_for_domain("notify")
+            if name not in ("send_message", "persistent_notification")
+        )
+        fields: dict[Any, Any] = {
+            vol.Required(
+                CONF_NOTIFY_MIN_LEVEL,
+                default=options.get(CONF_NOTIFY_MIN_LEVEL, DEFAULT_NOTIFY_MIN_LEVEL),
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=NOTIFY_LEVEL_OPTIONS,
+                    translation_key=CONF_NOTIFY_MIN_LEVEL,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Required(
+                CONF_NOTIFY_ON_CLEAR, default=options.get(CONF_NOTIFY_ON_CLEAR, True)
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_NOTIFY_LOCAL_MISMATCH,
+                default=options.get(CONF_NOTIFY_LOCAL_MISMATCH, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_NOTIFY_SOURCE_OUTAGE,
+                default=options.get(CONF_NOTIFY_SOURCE_OUTAGE, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_NOTIFY_PERSISTENT,
+                default=options.get(CONF_NOTIFY_PERSISTENT, True),
+            ): BooleanSelector(),
+        }
+        if notify_services:
+            current = [
+                name
+                for name in options.get(CONF_NOTIFY_SERVICES, [])
+                if name in notify_services
+            ]
+            fields[vol.Optional(CONF_NOTIFY_SERVICES, default=current)] = (
+                SelectSelector(
+                    SelectSelectorConfig(
+                        options=notify_services,
+                        multiple=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                )
+            )
+        fields[
+            vol.Optional(
+                CONF_NOTIFY_ENTITIES, default=options.get(CONF_NOTIFY_ENTITIES, [])
+            )
+        ] = EntitySelector(EntitySelectorConfig(domain="notify", multiple=True))
+        fields[
+            vol.Required(
+                CONF_NOTIFY_CRITICAL_PUSH,
+                default=options.get(CONF_NOTIFY_CRITICAL_PUSH, False),
+            )
+        ] = BooleanSelector()
+        fields[
+            vol.Optional(
+                CONF_TTS_ENTITY,
+                description={"suggested_value": options.get(CONF_TTS_ENTITY)},
+            )
+        ] = EntitySelector(EntitySelectorConfig(domain="tts"))
+        fields[
+            vol.Optional(
+                CONF_TTS_MEDIA_PLAYERS,
+                default=options.get(CONF_TTS_MEDIA_PLAYERS, []),
+            )
+        ] = EntitySelector(EntitySelectorConfig(domain="media_player", multiple=True))
+
+        return self.async_show_form(
+            step_id="notify", data_schema=vol.Schema(fields), errors=errors
         )

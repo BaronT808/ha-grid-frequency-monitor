@@ -54,12 +54,37 @@
           "scan_interval": "Energy-Charts allows about two requests per minute. Every poll fetches all 1-second values since the last one.",
           "use_netzfrequenzmessung": "Near real-time 3-second values from a privately run measurement. Only for private use; polled every 10 seconds."
         }
+      },
+      "notify": {
+        "title": "Notifications",
+        "description": "Choose when and where Grid Frequency Monitor notifies you. Texts follow your Home Assistant language. Leave all targets empty for no notifications.",
+        "data": {
+          "notify_min_level": "Notify from status",
+          "notify_on_clear": "Notify when it is back to normal",
+          "notify_local_mismatch": "Notify when own devices disagree",
+          "notify_source_outage": "Notify when a data source fails",
+          "notify_persistent": "Show in Home Assistant notifications",
+          "notify_services": "Notify services (e.g. Companion app)",
+          "notify_entities": "Notify entities",
+          "notify_critical_push": "Critical push for alarm and critical",
+          "tts_entity": "Text-to-speech engine",
+          "tts_media_players": "Speakers for announcements"
+        },
+        "data_description": {
+          "notify_min_level": "A notification is sent when the status rises to this level or higher. 'Off' disables status notifications.",
+          "notify_local_mismatch": "Only works with local frequency sensors configured on the previous page.",
+          "notify_services": "Classic notify services such as mobile_app_… for your phones, or messengers.",
+          "notify_critical_push": "Companion app only: alarm and critical break through 'do not disturb' and silent mode.",
+          "tts_entity": "Needed for announcements, e.g. Google Translate, Piper or Home Assistant Cloud.",
+          "tts_media_players": "Announcements are short and spoken without emojis."
+        }
       }
     },
     "error": {
       "thresholds_order": "The thresholds must increase: noticeable < warning < alarm < critical.",
       "cannot_connect": "Gridradar could not be reached.",
-      "invalid_auth": "The Gridradar token was rejected."
+      "invalid_auth": "The Gridradar token was rejected.",
+      "tts_incomplete": "For announcements choose both a text-to-speech engine and at least one speaker."
     }
   },
   "selector": {
@@ -67,6 +92,15 @@
       "options": {
         "continental_europe": "Continental Europe",
         "great_britain": "Great Britain"
+      }
+    },
+    "notify_min_level": {
+      "options": {
+        "off": "Off",
+        "noticeable": "Noticeable",
+        "warning": "Warning",
+        "alarm": "Alarm",
+        "critical": "Critical"
       }
     }
   },

@@ -54,12 +54,37 @@
           "scan_interval": "Energy-Charts erlaubt etwa zwei Abfragen pro Minute. Jede Abfrage holt alle Sekundenwerte seit der letzten.",
           "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden."
         }
+      },
+      "notify": {
+        "title": "Benachrichtigungen",
+        "description": "Wähle, wann und wohin Grid Frequency Monitor dich benachrichtigt. Die Texte folgen der Sprache deines Home Assistant. Alle Ziele leer lassen = keine Benachrichtigungen.",
+        "data": {
+          "notify_min_level": "Benachrichtigen ab Status",
+          "notify_on_clear": "Entwarnung melden",
+          "notify_local_mismatch": "Melden, wenn eigene Geräte abweichen",
+          "notify_source_outage": "Melden, wenn eine Datenquelle ausfällt",
+          "notify_persistent": "In den Home-Assistant-Benachrichtigungen anzeigen",
+          "notify_services": "Benachrichtigungsdienste (z. B. Companion-App)",
+          "notify_entities": "Benachrichtigungs-Entitäten",
+          "notify_critical_push": "Kritischer Push bei Alarm und Kritisch",
+          "tts_entity": "Sprachausgabe (Text-to-Speech)",
+          "tts_media_players": "Lautsprecher für Durchsagen"
+        },
+        "data_description": {
+          "notify_min_level": "Eine Benachrichtigung kommt, sobald der Status auf diese Stufe oder höher steigt. „Aus“ schaltet Status-Meldungen ab.",
+          "notify_local_mismatch": "Funktioniert nur mit lokalen Frequenzsensoren von der vorigen Seite.",
+          "notify_services": "Klassische Benachrichtigungsdienste wie mobile_app_… für deine Handys oder Messenger.",
+          "notify_critical_push": "Nur Companion-App: Alarm und Kritisch kommen auch bei „Nicht stören“ und Lautlos durch.",
+          "tts_entity": "Nötig für Durchsagen, z. B. Google Translate, Piper oder Home Assistant Cloud.",
+          "tts_media_players": "Durchsagen sind kurz und ohne Emojis."
+        }
       }
     },
     "error": {
       "thresholds_order": "Die Grenzwerte müssen ansteigen: Auffällig < Warnung < Alarm < Kritisch.",
       "cannot_connect": "Gridradar ist nicht erreichbar.",
-      "invalid_auth": "Der Gridradar-Token wurde abgelehnt."
+      "invalid_auth": "Der Gridradar-Token wurde abgelehnt.",
+      "tts_incomplete": "Für Durchsagen bitte sowohl eine Sprachausgabe als auch mindestens einen Lautsprecher wählen."
     }
   },
   "selector": {
@@ -67,6 +92,15 @@
       "options": {
         "continental_europe": "Kontinentaleuropa",
         "great_britain": "Großbritannien"
+      }
+    },
+    "notify_min_level": {
+      "options": {
+        "off": "Aus",
+        "noticeable": "Auffällig",
+        "warning": "Warnung",
+        "alarm": "Alarm",
+        "critical": "Kritisch"
       }
     }
   },

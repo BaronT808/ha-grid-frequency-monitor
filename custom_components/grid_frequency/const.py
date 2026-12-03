@@ -47,6 +47,28 @@ CONF_LOCAL_SENSORS: Final = "local_sensors"
 CONF_LOCAL_TOLERANCE: Final = "local_tolerance"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 
+# Notification options
+CONF_NOTIFY_MIN_LEVEL: Final = "notify_min_level"
+CONF_NOTIFY_ON_CLEAR: Final = "notify_on_clear"
+CONF_NOTIFY_LOCAL_MISMATCH: Final = "notify_local_mismatch"
+CONF_NOTIFY_SOURCE_OUTAGE: Final = "notify_source_outage"
+CONF_NOTIFY_SERVICES: Final = "notify_services"
+CONF_NOTIFY_ENTITIES: Final = "notify_entities"
+CONF_NOTIFY_PERSISTENT: Final = "notify_persistent"
+CONF_NOTIFY_CRITICAL_PUSH: Final = "notify_critical_push"
+CONF_TTS_ENTITY: Final = "tts_entity"
+CONF_TTS_MEDIA_PLAYERS: Final = "tts_media_players"
+
+NOTIFY_LEVEL_OFF: Final = "off"
+NOTIFY_LEVEL_OPTIONS: Final = [
+    NOTIFY_LEVEL_OFF,
+    "noticeable",
+    "warning",
+    "alarm",
+    "critical",
+]
+DEFAULT_NOTIFY_MIN_LEVEL: Final = "warning"
+
 # Status levels, ordered from best to worst
 STATUS_NO_DATA: Final = "no_data"
 STATUS_NORMAL: Final = "normal"

@@ -71,6 +71,7 @@ from .logic import (
     severity,
     source_difference_mhz,
 )
+from .notifier import Notifier
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -170,10 +171,11 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         )
         self._mismatch = MismatchTracker(LOCAL_MISMATCH_SECONDS)
         self._last_status: str | None = None
+        self.notifier = Notifier(hass, entry.entry_id, dict(options))
 
     # ------------------------------------------------------------------
 
-    def _fire(self, event_type: str, data: dict[str, Any]) -> None:
+    def _fire(self, event_type: str, data: dict[str, Any]) -> dict[str, Any]:
         payload = {
             "entry_id": self.config_entry.entry_id,
             "name": self.config_entry.title,
@@ -181,6 +183,13 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
             **data,
         }
         self.hass.bus.async_fire(event_type, payload)
+        return payload
+
+    def _notify(self, coro: Any, name: str) -> None:
+        """Send notifications in the background, never blocking the update."""
+        self.config_entry.async_create_background_task(
+            self.hass, coro, f"{DOMAIN} {name}"
+        )
 
     def _set_available(self, source_id: str, available: bool, error: str = "") -> None:
         previous = self._available.get(source_id)
@@ -197,6 +206,10 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         else:
             _LOGGER.warning("%s is unavailable: %s", source_id, error)
             self._fire(EVENT_SOURCE_UNAVAILABLE, {"source": source_id, "error": error})
+        self._notify(
+            self.notifier.async_source_changed(source_id, available, error),
+            "source notification",
+        )
 
     async def _async_poll_sources(self) -> None:
         now = datetime.now(tz=UTC)
@@ -295,7 +308,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 data.local_deviation_mhz, self.local_tolerance, now
             )
             if data.local_mismatch and not was_active:
-                self._fire(
+                payload = self._fire(
                     EVENT_LOCAL_MISMATCH,
                     {
                         "local_frequency": local,
@@ -303,6 +316,9 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                         "deviation_mhz": round(data.local_deviation_mhz or 0.0, 1),
                         "sensor_count": count,
                     },
+                )
+                self._notify(
+                    self.notifier.async_local_mismatch(payload), "local notification"
                 )
 
         self._fire_status_change(data)
@@ -321,7 +337,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
             return
         stats = data.stats
         both_levels = STATUS_NO_DATA not in (previous, data.status)
-        self._fire(
+        payload = self._fire(
             EVENT_STATUS_CHANGED,
             {
                 "old_status": previous,
@@ -337,3 +353,4 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 "source": data.reference_source,
             },
         )
+        self._notify(self.notifier.async_status_changed(payload), "status notification")

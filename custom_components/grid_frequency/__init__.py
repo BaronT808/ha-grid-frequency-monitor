@@ -6,7 +6,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .blueprint_installer import async_install_blueprints
 from .coordinator import GridFrequencyCoordinator
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -18,7 +17,6 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GridFrequencyConfigEntry
 ) -> bool:
     """Set up Grid Frequency Monitor from a config entry."""
-    await async_install_blueprints(hass)
     coordinator = GridFrequencyCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

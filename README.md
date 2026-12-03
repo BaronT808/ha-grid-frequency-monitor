@@ -18,7 +18,8 @@
 - **Status** mit Haltezeit gegen Flattern: Normal · Auffällig · Warnung · Alarm · Kritisch
 - **Lokaler Vergleich:** Frequenzsensoren eigener Geräte (Wechselrichter, Zwischenstecker, Akkus) werden mit dem Referenzwert verglichen. Eine anhaltende Abweichung kann auf eine Netzauftrennung oder ein lokales Problem hinweisen.
 - **Stundenwechsel-Filter:** Die normalen Frequenzsprünge zur vollen Stunde lösen kein „Auffällig“ aus.
-- **Ereignisse und mitgelieferter Blueprint** für eigene Benachrichtigungen, ohne separaten Import
+- **Benachrichtigungen direkt in der Integration einstellbar:** Handy-Push (auch als kritischer Push), Benachrichtigungs-Entitäten, Sprachdurchsagen, HA-Benachrichtigungen
+- **Ereignisse** für eigene Automationen
 - Deutsch und Englisch
 
 ## Standard-Grenzwerte (Abweichung von 50 Hz)
@@ -64,15 +65,30 @@ Referenz ist immer die Quelle mit dem neuesten Messwert.
 | `grid_frequency_local_mismatch` | `local_frequency`, `reference_frequency`, `deviation_mhz`, `sensor_count` |
 | `grid_frequency_source_unavailable` / `_restored` | `source`, `error` |
 
-## Benachrichtigungen (Blueprint inklusive)
+## Benachrichtigungen
 
-Die Integration bringt ihren Blueprint mit und installiert ihn beim Start automatisch nach `blueprints/automation/grid_frequency/`. Du musst nichts importieren:
+Alles direkt in der Integration, ohne Automation oder Blueprint: Einstellungen → Geräte & Dienste → Grid Frequency Monitor → **Konfigurieren**. Nach den Grenzwerten folgt die Seite **Benachrichtigungen**:
 
-1. Einstellungen → Automationen & Szenen → **Blueprints** → „Grid Frequency Monitor – Benachrichtigung“
-2. Mindeststufe wählen, Aktionen eintragen (z. B. Push aufs Handy, Sprachansage, WhatsApp)
-3. In der Nachricht `{{ new_status }}`, `{{ frequency }}` und `{{ worst_deviation_mhz }}` verwenden
+| Einstellung | Bedeutung |
+|---|---|
+| Benachrichtigen ab Status | Aus · Auffällig · Warnung (Standard) · Alarm · Kritisch |
+| Entwarnung melden | Meldung, wenn der Status wieder unter die Schwelle fällt |
+| Eigene Geräte weichen ab | Meldung bei anhaltender Abweichung der lokalen Sensoren |
+| Datenquelle fällt aus | Meldung bei Ausfall und Rückkehr einer Quelle |
+| HA-Benachrichtigungen | Hinweis in der Glocke von Home Assistant (Standard: an) |
+| Benachrichtigungsdienste | z. B. `mobile_app_…` (Handys), Messenger-Dienste |
+| Benachrichtigungs-Entitäten | moderne `notify.…`-Entitäten |
+| Kritischer Push | Alarm und Kritisch kommen in der Companion-App auch bei „Nicht stören“ durch |
+| Sprachausgabe + Lautsprecher | Durchsage, z. B. über Google-Lautsprecher |
 
-Bei einem Update der Integration wird der Blueprint mit aktualisiert. Willst du ihn selbst anpassen, kopiere ihn unter einem anderen Namen, sonst wird er beim nächsten Update überschrieben. Entfernst du die Markierung in der ersten Zeile, lässt die Integration die Datei in Ruhe.
+Die Texte folgen der Sprache deines Home Assistant (Deutsch oder Englisch). Beispiel:
+
+> **🚨 Netzfrequenz: Alarm**
+> Kontinentaleuropa: 49,457 Hz (−543 mHz), Bereich der letzten Minute 49,401–49,890 Hz. Vorher: Normal.
+
+Gemeldet wird beim Erreichen der Schwelle und bei jeder weiteren Verschärfung, nicht bei jedem Messwert. Die Haltezeit verhindert, dass ein Wert, der um die Grenze pendelt, ständig neue Meldungen auslöst.
+
+Für eigene Automationen stehen außerdem die Ereignisse oben zur Verfügung.
 
 ## Datenquellen und Lizenzen
 
@@ -91,7 +107,7 @@ Bei einem Update der Integration wird der Blueprint mit aktualisiert. Willst du 
 
 ## English summary
 
-Grid Frequency Monitor polls public grid frequency sources for **Continental Europe** (Energy-Charts without an account, optionally Gridradar with a free token and netzfrequenzmessung.de for private use) and **Great Britain** (Elexon BMRS). It exposes the frequency, deviation, 1-minute min/max, rate of change and a held status (normal, noticeable, warning, alarm, critical) with configurable thresholds. Local frequency sensors can be compared against the reference to spot a system split or local problems. Status changes fire `grid_frequency_status_changed` events. A notification blueprint ships with the integration and is installed automatically into `blueprints/automation/grid_frequency/`.
+Grid Frequency Monitor polls public grid frequency sources for **Continental Europe** (Energy-Charts without an account, optionally Gridradar with a free token and netzfrequenzmessung.de for private use) and **Great Britain** (Elexon BMRS). It exposes the frequency, deviation, 1-minute min/max, rate of change and a held status (normal, noticeable, warning, alarm, critical) with configurable thresholds. Local frequency sensors can be compared against the reference to spot a system split or local problems. Notifications are configured directly in the integration options (notify services such as the Companion app incl. critical push, notify entities, TTS announcements, persistent notifications). Status changes also fire `grid_frequency_status_changed` events for your own automations.
 
 **This is not a blackout early-warning system.** Public data lags up to two minutes, and grid collapses unfold within seconds.
 
