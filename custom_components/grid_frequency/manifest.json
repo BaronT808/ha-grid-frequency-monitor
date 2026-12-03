@@ -1,0 +1,13 @@
+{
+  "domain": "grid_frequency",
+  "name": "Grid Frequency Monitor",
+  "codeowners": ["@BaronT808"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/BaronT808/ha-grid-frequency-monitor",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/BaronT808/ha-grid-frequency-monitor/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

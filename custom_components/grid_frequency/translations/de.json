@@ -1,0 +1,132 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Grid Frequency Monitor",
+        "description": "Wähle das Synchrongebiet, in dem du wohnst. Kontinentaleuropa umfasst z. B. Deutschland, Frankreich, Spanien, Portugal, Italien, Polen, Österreich, die Schweiz, die Benelux-Länder und das Baltikum.",
+        "data": {
+          "area": "Synchrongebiet"
+        }
+      },
+      "gridradar": {
+        "title": "Zusätzliche Quellen (optional)",
+        "description": "Energy-Charts (Fraunhofer ISE) wird ohne Konto genutzt und hängt etwa ein bis zwei Minuten hinterher. Optional: Ein kostenloser Gridradar-API-Token ergänzt den europäischen Mittelwert als zweite, unabhängige Quelle. netzfrequenzmessung.de liefert alle 3 Sekunden einen Wert (fast in Echtzeit), wird aber privat betrieben und ist nur für die private Nutzung freigegeben.",
+        "data": {
+          "gridradar_token": "Gridradar-API-Token",
+          "use_netzfrequenzmessung": "netzfrequenzmessung.de nutzen (nur private Nutzung)"
+        },
+        "data_description": {
+          "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Datenquelle ist nicht erreichbar. Bitte später erneut versuchen.",
+      "invalid_auth": "Der Gridradar-Token wurde abgelehnt."
+    },
+    "abort": {
+      "already_configured": "Dieses Synchrongebiet ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen Grid Frequency Monitor",
+        "description": "Grenzwerte sind Abweichungen von 50 Hz in mHz (100 mHz = 0,1 Hz).",
+        "data": {
+          "gridradar_token": "Gridradar-API-Token (optional)",
+          "threshold_noticeable": "Auffällig ab",
+          "threshold_warning": "Warnung ab",
+          "threshold_alarm": "Alarm ab",
+          "threshold_critical": "Kritisch ab",
+          "ignore_hour_change": "„Auffällig“ um die volle Stunde ignorieren",
+          "hold_minutes": "Haltezeit, bevor der Status zurückgeht",
+          "local_sensors": "Lokale Frequenzsensoren (optional)",
+          "local_tolerance": "Erlaubte lokale Abweichung",
+          "scan_interval": "Abfrageintervall",
+          "use_netzfrequenzmessung": "netzfrequenzmessung.de nutzen (nur private Nutzung)"
+        },
+        "data_description": {
+          "ignore_hour_change": "Frequenzsprünge zur vollen Stunde entstehen durch den Stromhandel und sind normal. Warnungen und höher werden trotzdem gemeldet.",
+          "hold_minutes": "Ein höherer Status wird sofort gemeldet, aber erst nach dieser Zeit ohne neue Überschreitung zurückgenommen. Verhindert Flattern.",
+          "local_sensors": "Frequenzsensoren deiner eigenen Geräte (Wechselrichter, Zwischenstecker, Akkus). Ihr Median wird mit dem Referenzwert verglichen.",
+          "local_tolerance": "Einfache Messgeräte sind nur auf etwa ±100 mHz genau – daher nicht zu klein wählen.",
+          "scan_interval": "Energy-Charts erlaubt etwa zwei Abfragen pro Minute. Jede Abfrage holt alle Sekundenwerte seit der letzten.",
+          "use_netzfrequenzmessung": "Fast-Echtzeit-Werte (3 s) einer privat betriebenen Messung. Nur für private Nutzung; Abfrage alle 10 Sekunden."
+        }
+      }
+    },
+    "error": {
+      "thresholds_order": "Die Grenzwerte müssen ansteigen: Auffällig < Warnung < Alarm < Kritisch.",
+      "cannot_connect": "Gridradar ist nicht erreichbar.",
+      "invalid_auth": "Der Gridradar-Token wurde abgelehnt."
+    }
+  },
+  "selector": {
+    "area": {
+      "options": {
+        "continental_europe": "Kontinentaleuropa",
+        "great_britain": "Großbritannien"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "frequency": {
+        "name": "Frequenz"
+      },
+      "deviation": {
+        "name": "Abweichung"
+      },
+      "minimum": {
+        "name": "Minimum (1 min)"
+      },
+      "maximum": {
+        "name": "Maximum (1 min)"
+      },
+      "rocof": {
+        "name": "Max. Änderungsrate (1 min)"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "no_data": "Keine Daten",
+          "normal": "Normal",
+          "noticeable": "Auffällig",
+          "warning": "Warnung",
+          "alarm": "Alarm",
+          "critical": "Kritisch"
+        }
+      },
+      "data_age": {
+        "name": "Datenalter"
+      },
+      "source_difference": {
+        "name": "Quellendifferenz"
+      },
+      "local_frequency": {
+        "name": "Lokale Frequenz (Median)"
+      },
+      "local_deviation": {
+        "name": "Lokale Abweichung"
+      }
+    },
+    "binary_sensor": {
+      "source_energy_charts": {
+        "name": "Energy-Charts erreichbar"
+      },
+      "source_gridradar": {
+        "name": "Gridradar erreichbar"
+      },
+      "source_elexon": {
+        "name": "Elexon erreichbar"
+      },
+      "local_mismatch": {
+        "name": "Lokale Abweichung erkannt"
+      },
+      "source_netzfrequenzmessung": {
+        "name": "netzfrequenzmessung.de erreichbar"
+      }
+    }
+  }
+}

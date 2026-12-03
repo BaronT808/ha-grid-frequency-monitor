@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "frequency": { "default": "mdi:sine-wave" },
+      "deviation": { "default": "mdi:plus-minus-variant" },
+      "minimum": { "default": "mdi:arrow-collapse-down" },
+      "maximum": { "default": "mdi:arrow-collapse-up" },
+      "rocof": { "default": "mdi:chart-bell-curve-cumulative" },
+      "status": {
+        "default": "mdi:transmission-tower",
+        "state": {
+          "no_data": "mdi:transmission-tower-off",
+          "normal": "mdi:transmission-tower",
+          "noticeable": "mdi:information-outline",
+          "warning": "mdi:alert-outline",
+          "alarm": "mdi:alert",
+          "critical": "mdi:alert-octagon"
+        }
+      },
+      "data_age": { "default": "mdi:timer-sand" },
+      "source_difference": { "default": "mdi:compare-horizontal" },
+      "local_frequency": { "default": "mdi:home-lightning-bolt-outline" },
+      "local_deviation": { "default": "mdi:home-alert-outline" }
+    },
+    "binary_sensor": {
+      "local_mismatch": { "default": "mdi:home-alert" }
+    }
+  }
+}

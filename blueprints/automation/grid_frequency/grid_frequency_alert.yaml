@@ -1,0 +1,86 @@
+blueprint:
+  name: Grid Frequency Monitor – Benachrichtigung / Notification
+  description: >-
+    Runs your actions when the grid frequency status reaches a chosen level
+    (and optionally when it returns to normal or local meters disagree).
+    Führt deine Aktionen aus, wenn der Netzfrequenz-Status eine gewählte Stufe
+    erreicht (optional auch bei Entwarnung oder lokaler Abweichung).
+
+    Available in the actions / In den Aktionen verfügbar:
+    {{ new_status }}, {{ old_status }}, {{ frequency }}, {{ worst_deviation_mhz }},
+    {{ area }}, {{ event_kind }} (status / cleared / local_mismatch).
+  domain: automation
+  source_url: https://github.com/BaronT808/ha-grid-frequency-monitor/blob/main/blueprints/automation/grid_frequency/grid_frequency_alert.yaml
+  input:
+    min_level:
+      name: Minimum level / Mindeststufe
+      description: Notify from this status upwards. / Benachrichtigen ab dieser Stufe.
+      default: warning
+      selector:
+        select:
+          mode: dropdown
+          options:
+            - label: Noticeable / Auffällig
+              value: noticeable
+            - label: Warning / Warnung
+              value: warning
+            - label: Alarm
+              value: alarm
+            - label: Critical / Kritisch
+              value: critical
+    notify_on_clear:
+      name: Notify when back to normal / Entwarnung melden
+      default: true
+      selector:
+        boolean: {}
+    notify_local_mismatch:
+      name: Notify on local mismatch / Lokale Abweichung melden
+      default: false
+      selector:
+        boolean: {}
+    alert_actions:
+      name: Actions / Aktionen
+      description: >-
+        For example a notify action. Use the variables listed above in the message.
+        Zum Beispiel eine Benachrichtigung. Die oben genannten Variablen kannst du im Text verwenden.
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: grid_frequency_status_changed
+    id: status
+  - trigger: event
+    event_type: grid_frequency_local_mismatch
+    id: local_mismatch
+
+variables:
+  min_level: !input min_level
+  notify_on_clear: !input notify_on_clear
+  notify_local_mismatch: !input notify_local_mismatch
+  levels: ["normal", "noticeable", "warning", "alarm", "critical"]
+  new_status: "{{ trigger.event.data.new_status | default('') }}"
+  old_status: "{{ trigger.event.data.old_status | default('') }}"
+  frequency: "{{ trigger.event.data.frequency | default(trigger.event.data.reference_frequency) }}"
+  worst_deviation_mhz: "{{ trigger.event.data.worst_deviation_mhz | default(trigger.event.data.deviation_mhz) }}"
+  area: "{{ trigger.event.data.area }}"
+  min_index: "{{ levels.index(min_level) }}"
+  new_index: "{{ levels.index(new_status) if new_status in levels else -1 }}"
+  old_index: "{{ levels.index(old_status) if old_status in levels else -1 }}"
+  event_kind: >-
+    {% if trigger.id == 'local_mismatch' %}local_mismatch
+    {% elif new_index >= min_index and new_index > old_index %}status
+    {% elif old_index >= min_index and new_index < min_index and new_index >= 0 %}cleared
+    {% else %}none{% endif %}
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ (event_kind == 'status')
+         or (event_kind == 'cleared' and notify_on_clear)
+         or (event_kind == 'local_mismatch' and notify_local_mismatch) }}
+
+actions: !input alert_actions

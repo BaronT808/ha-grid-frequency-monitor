@@ -1,0 +1,310 @@
+"""Config flow for Grid Frequency Monitor."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .api import (
+    ElexonSource,
+    EnergyChartsSource,
+    GridradarSource,
+    SourceAuthError,
+    SourceError,
+    SourceRateLimited,
+)
+from .const import (
+    AREA_CONTINENTAL_EUROPE,
+    AREA_GREAT_BRITAIN,
+    AREAS,
+    CONF_AREA,
+    CONF_GRIDRADAR_TOKEN,
+    CONF_HOLD_MINUTES,
+    CONF_IGNORE_HOUR_CHANGE,
+    CONF_LOCAL_SENSORS,
+    CONF_LOCAL_TOLERANCE,
+    CONF_SCAN_INTERVAL,
+    CONF_THRESHOLD_ALARM,
+    CONF_THRESHOLD_CRITICAL,
+    CONF_THRESHOLD_NOTICEABLE,
+    CONF_THRESHOLD_WARNING,
+    CONF_USE_NETZFREQUENZMESSUNG,
+    DEFAULT_HOLD_MINUTES,
+    DEFAULT_IGNORE_HOUR_CHANGE,
+    DEFAULT_LOCAL_TOLERANCE,
+    DEFAULT_SCAN_INTERVAL,
+    DEFAULT_THRESHOLDS,
+    DOMAIN,
+    MIN_SCAN_INTERVAL,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+AREA_TITLES = {
+    AREA_CONTINENTAL_EUROPE: "Continental Europe",
+    AREA_GREAT_BRITAIN: "Great Britain",
+}
+
+TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
+async def _validate_gridradar(hass, token: str) -> str | None:
+    """Return an error key, or None if the token works."""
+    source = GridradarSource(async_get_clientsession(hass), token)
+    try:
+        await source.async_fetch()
+    except SourceAuthError:
+        return "invalid_auth"
+    except SourceRateLimited:
+        return None  # token accepted, just too many requests right now
+    except SourceError as err:
+        _LOGGER.debug("Gridradar validation failed: %s", err)
+        return "cannot_connect"
+    return None
+
+
+async def _validate_public_source(hass, area: str) -> str | None:
+    """Check that the token-free source of an area answers."""
+    session = async_get_clientsession(hass)
+    source = (
+        EnergyChartsSource(session)
+        if area == AREA_CONTINENTAL_EUROPE
+        else ElexonSource(session)
+    )
+    try:
+        await source.async_fetch()
+    except SourceRateLimited:
+        return None
+    except SourceError as err:
+        _LOGGER.debug("Source validation for %s failed: %s", area, err)
+        return "cannot_connect"
+    return None
+
+
+class GridFrequencyConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle the initial setup."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Initialise the flow."""
+        self._area: str | None = None
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose the synchronous area."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._area = user_input[CONF_AREA]
+            await self.async_set_unique_id(self._area)
+            self._abort_if_unique_id_configured()
+            if error := await _validate_public_source(self.hass, self._area):
+                errors["base"] = error
+            elif self._area == AREA_CONTINENTAL_EUROPE:
+                return await self.async_step_gridradar()
+            else:
+                return self._create()
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_AREA, default=AREA_CONTINENTAL_EUROPE
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=AREAS,
+                        translation_key=CONF_AREA,
+                        mode=SelectSelectorMode.LIST,
+                    )
+                )
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_gridradar(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Optional extra sources for Continental Europe."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token = (user_input.get(CONF_GRIDRADAR_TOKEN) or "").strip()
+            options: dict[str, Any] = {
+                CONF_USE_NETZFREQUENZMESSUNG: bool(
+                    user_input.get(CONF_USE_NETZFREQUENZMESSUNG, False)
+                )
+            }
+            if token:
+                if error := await _validate_gridradar(self.hass, token):
+                    errors["base"] = error
+                else:
+                    options[CONF_GRIDRADAR_TOKEN] = token
+            if not errors:
+                return self._create(options)
+
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_GRIDRADAR_TOKEN): TOKEN_SELECTOR,
+                vol.Required(
+                    CONF_USE_NETZFREQUENZMESSUNG, default=False
+                ): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="gridradar", data_schema=schema, errors=errors
+        )
+
+    @callback
+    def _create(self, options: dict[str, Any] | None = None) -> ConfigFlowResult:
+        assert self._area is not None
+        return self.async_create_entry(
+            title=f"Grid Frequency {AREA_TITLES[self._area]}",
+            data={CONF_AREA: self._area},
+            options=options or {},
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow."""
+        return GridFrequencyOptionsFlow()
+
+
+def _number(minimum: float, maximum: float, step: float, unit: str) -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=minimum,
+            max=maximum,
+            step=step,
+            unit_of_measurement=unit,
+            mode=NumberSelectorMode.BOX,
+        )
+    )
+
+
+class GridFrequencyOptionsFlow(OptionsFlow):
+    """Thresholds, local sensors and the Gridradar token."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        area = self.config_entry.data[CONF_AREA]
+        options = dict(self.config_entry.options)
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            levels = [
+                user_input[CONF_THRESHOLD_NOTICEABLE],
+                user_input[CONF_THRESHOLD_WARNING],
+                user_input[CONF_THRESHOLD_ALARM],
+                user_input[CONF_THRESHOLD_CRITICAL],
+            ]
+            if levels != sorted(levels) or len(set(levels)) != len(levels):
+                errors["base"] = "thresholds_order"
+            token = (user_input.get(CONF_GRIDRADAR_TOKEN) or "").strip()
+            if (
+                not errors
+                and area == AREA_CONTINENTAL_EUROPE
+                and token
+                and token != options.get(CONF_GRIDRADAR_TOKEN)
+                and (error := await _validate_gridradar(self.hass, token))
+            ):
+                errors["base"] = error
+            if not errors:
+                new_options = {**user_input}
+                if area == AREA_CONTINENTAL_EUROPE:
+                    new_options[CONF_GRIDRADAR_TOKEN] = token
+                return self.async_create_entry(data=new_options)
+
+        defaults = DEFAULT_THRESHOLDS[area]
+        current = {**defaults, **options}
+        fields: dict[Any, Any] = {}
+        if area == AREA_CONTINENTAL_EUROPE:
+            fields[
+                vol.Optional(
+                    CONF_GRIDRADAR_TOKEN,
+                    description={
+                        "suggested_value": options.get(CONF_GRIDRADAR_TOKEN, "")
+                    },
+                )
+            ] = TOKEN_SELECTOR
+            fields[
+                vol.Required(
+                    CONF_USE_NETZFREQUENZMESSUNG,
+                    default=options.get(CONF_USE_NETZFREQUENZMESSUNG, False),
+                )
+            ] = BooleanSelector()
+        for key in (
+            CONF_THRESHOLD_NOTICEABLE,
+            CONF_THRESHOLD_WARNING,
+            CONF_THRESHOLD_ALARM,
+            CONF_THRESHOLD_CRITICAL,
+        ):
+            fields[vol.Required(key, default=current[key])] = _number(
+                10, 2500, 10, "mHz"
+            )
+        fields[
+            vol.Required(
+                CONF_IGNORE_HOUR_CHANGE,
+                default=options.get(
+                    CONF_IGNORE_HOUR_CHANGE, DEFAULT_IGNORE_HOUR_CHANGE[area]
+                ),
+            )
+        ] = BooleanSelector()
+        fields[
+            vol.Required(
+                CONF_HOLD_MINUTES,
+                default=options.get(CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES),
+            )
+        ] = _number(0, 60, 1, "min")
+        fields[
+            vol.Optional(
+                CONF_LOCAL_SENSORS,
+                default=options.get(CONF_LOCAL_SENSORS, []),
+            )
+        ] = EntitySelector(
+            EntitySelectorConfig(
+                domain="sensor", device_class="frequency", multiple=True
+            )
+        )
+        fields[
+            vol.Required(
+                CONF_LOCAL_TOLERANCE,
+                default=options.get(CONF_LOCAL_TOLERANCE, DEFAULT_LOCAL_TOLERANCE),
+            )
+        ] = _number(50, 2000, 10, "mHz")
+        fields[
+            vol.Required(
+                CONF_SCAN_INTERVAL,
+                default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            )
+        ] = _number(MIN_SCAN_INTERVAL, 600, 10, "s")
+
+        return self.async_show_form(
+            step_id="init", data_schema=vol.Schema(fields), errors=errors
+        )

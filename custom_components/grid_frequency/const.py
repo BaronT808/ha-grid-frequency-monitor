@@ -1,0 +1,116 @@
+"""Constants for the Grid Frequency Monitor integration."""
+
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final = "grid_frequency"
+
+NOMINAL_FREQUENCY: Final = 50.0
+
+# Synchronous areas
+AREA_CONTINENTAL_EUROPE: Final = "continental_europe"
+AREA_GREAT_BRITAIN: Final = "great_britain"
+AREAS: Final = [AREA_CONTINENTAL_EUROPE, AREA_GREAT_BRITAIN]
+
+# Data sources
+SOURCE_ENERGY_CHARTS: Final = "energy_charts"
+SOURCE_GRIDRADAR: Final = "gridradar"
+SOURCE_ELEXON: Final = "elexon"
+SOURCE_NETZFREQUENZMESSUNG: Final = "netzfrequenzmessung"
+
+SOURCE_NAMES: Final = {
+    SOURCE_ENERGY_CHARTS: "Energy-Charts (Fraunhofer ISE)",
+    SOURCE_GRIDRADAR: "Gridradar",
+    SOURCE_ELEXON: "Elexon BMRS",
+    SOURCE_NETZFREQUENZMESSUNG: "netzfrequenzmessung.de",
+}
+
+ATTRIBUTION: Final = {
+    SOURCE_ENERGY_CHARTS: "Data: energy-charts.info, CC BY 4.0",
+    SOURCE_GRIDRADAR: "Data: gridradar.net",
+    SOURCE_ELEXON: "Data: Elexon BMRS (BMRS Data Licence)",
+    SOURCE_NETZFREQUENZMESSUNG: "Data: netzfrequenzmessung.de (private use)",
+}
+
+# Config / options keys
+CONF_AREA: Final = "area"
+CONF_GRIDRADAR_TOKEN: Final = "gridradar_token"
+CONF_USE_NETZFREQUENZMESSUNG: Final = "use_netzfrequenzmessung"
+CONF_THRESHOLD_NOTICEABLE: Final = "threshold_noticeable"
+CONF_THRESHOLD_WARNING: Final = "threshold_warning"
+CONF_THRESHOLD_ALARM: Final = "threshold_alarm"
+CONF_THRESHOLD_CRITICAL: Final = "threshold_critical"
+CONF_HOLD_MINUTES: Final = "hold_minutes"
+CONF_IGNORE_HOUR_CHANGE: Final = "ignore_hour_change"
+CONF_LOCAL_SENSORS: Final = "local_sensors"
+CONF_LOCAL_TOLERANCE: Final = "local_tolerance"
+CONF_SCAN_INTERVAL: Final = "scan_interval"
+
+# Status levels, ordered from best to worst
+STATUS_NO_DATA: Final = "no_data"
+STATUS_NORMAL: Final = "normal"
+STATUS_NOTICEABLE: Final = "noticeable"
+STATUS_WARNING: Final = "warning"
+STATUS_ALARM: Final = "alarm"
+STATUS_CRITICAL: Final = "critical"
+
+STATUS_LEVELS: Final = [
+    STATUS_NORMAL,
+    STATUS_NOTICEABLE,
+    STATUS_WARNING,
+    STATUS_ALARM,
+    STATUS_CRITICAL,
+]
+STATUS_OPTIONS: Final = [STATUS_NO_DATA, *STATUS_LEVELS]
+
+# Default thresholds as deviation from 50 Hz in mHz.
+# Continental Europe: 49.9/50.1 noticeable, 49.8/50.2 end of the normal
+# band held by reserves, 49.5 pump storage shedding, 49.0 first stage of
+# automatic under-frequency load shedding.
+# Great Britain: 49.8/50.2 operational band, 49.5/50.5 statutory limits,
+# 49.2 frequency standard, 48.8 low frequency demand disconnection.
+DEFAULT_THRESHOLDS: Final = {
+    AREA_CONTINENTAL_EUROPE: {
+        CONF_THRESHOLD_NOTICEABLE: 100,
+        CONF_THRESHOLD_WARNING: 200,
+        CONF_THRESHOLD_ALARM: 500,
+        CONF_THRESHOLD_CRITICAL: 1000,
+    },
+    AREA_GREAT_BRITAIN: {
+        CONF_THRESHOLD_NOTICEABLE: 200,
+        CONF_THRESHOLD_WARNING: 500,
+        CONF_THRESHOLD_ALARM: 800,
+        CONF_THRESHOLD_CRITICAL: 1200,
+    },
+}
+
+DEFAULT_IGNORE_HOUR_CHANGE: Final = {
+    AREA_CONTINENTAL_EUROPE: True,
+    AREA_GREAT_BRITAIN: False,
+}
+
+DEFAULT_HOLD_MINUTES: Final = 5
+DEFAULT_LOCAL_TOLERANCE: Final = 300  # mHz, cheap meters are only ~±100 mHz accurate
+DEFAULT_SCAN_INTERVAL: Final = 60  # seconds
+MIN_SCAN_INTERVAL: Final = 60  # Energy-Charts allows about 2 requests/minute
+# netzfrequenzmessung.de publishes a 3 s moving average every 3 s and asks
+# for at most one request per second. We stay well below that.
+FAST_SOURCE_INTERVAL: Final = 10  # seconds
+
+# Evaluation windows
+EVAL_WINDOW_SECONDS: Final = 60
+BUFFER_SECONDS: Final = 15 * 60
+FETCH_LOOKBACK_SECONDS: Final = 5 * 60
+STALE_AFTER_SECONDS: Final = 10 * 60
+LOCAL_MISMATCH_SECONDS: Final = 120  # mismatch must persist this long
+
+# Hour change: deterministic frequency deviations around the full hour
+HOUR_CHANGE_MINUTES_BEFORE: Final = 3
+HOUR_CHANGE_MINUTES_AFTER: Final = 3
+
+# Events
+EVENT_STATUS_CHANGED: Final = f"{DOMAIN}_status_changed"
+EVENT_LOCAL_MISMATCH: Final = f"{DOMAIN}_local_mismatch"
+EVENT_SOURCE_UNAVAILABLE: Final = f"{DOMAIN}_source_unavailable"
+EVENT_SOURCE_RESTORED: Final = f"{DOMAIN}_source_restored"
