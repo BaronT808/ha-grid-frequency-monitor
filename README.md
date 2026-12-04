@@ -183,9 +183,16 @@ content: >-
 
 The license in plain words:
 
+Copyright (C) 2026 BaronT808
+
 - **The code of this integration** (all files in this repository, including the logo and the icon) is
-  under the **[MIT license](LICENSE)**. You may use, change and share it freely, also commercially,
-  as long as the copyright notice and the license text stay included. There is no warranty.
+  under the **[GNU General Public License v3.0](LICENSE)** (GPL-3.0).
+- **What you may do:** use it for free, change it and share it – privately and commercially.
+- **What you must do:** if you pass on a changed or unchanged version, you must publish the complete
+  source code under the GPL-3.0 as well, keep the copyright notice and say what you changed.
+- **What is not possible:** turning this work, or a version based on it, into a closed product.
+  Everyone should benefit from it, nobody should take it private.
+- There is no warranty.
 - **The logo and icon** are an original design and do not show the logo of any data provider or of Home Assistant.
 - **The data does not belong to this project.** Each source has its own terms, and you accept them when
   you turn the source on:
@@ -372,9 +379,16 @@ content: >-
 
 Die Lizenz in einfachen Worten:
 
+Copyright (C) 2026 BaronT808
+
 - **Der Code dieser Integration** (alle Dateien in diesem Repository, auch Logo und Icon) steht unter der
-  **[MIT-Lizenz](LICENSE)**. Du darfst ihn frei nutzen, ändern und weitergeben, auch kommerziell,
-  solange der Urheberrechtshinweis und der Lizenztext dabei bleiben. Es gibt keine Gewährleistung.
+  **[GNU General Public License v3.0](LICENSE)** (GPL-3.0).
+- **Was du darfst:** sie kostenlos nutzen, verändern und weitergeben – privat und kommerziell.
+- **Was du musst:** Gibst du eine veränderte oder unveränderte Version weiter, musst du den vollständigen
+  Quellcode ebenfalls unter der GPL-3.0 veröffentlichen, den Urheberrechtshinweis behalten und angeben, was du geändert hast.
+- **Was nicht geht:** dieses Werk oder eine darauf aufbauende Version zu einem geschlossenen Produkt machen.
+  Alle sollen davon profitieren, niemand soll es sich exklusiv aneignen.
+- Es gibt keine Gewährleistung.
 - **Logo und Icon** sind ein eigener Entwurf und zeigen weder das Logo eines Datenanbieters noch das von Home Assistant.
 - **Die Daten gehören nicht zu diesem Projekt.** Jede Quelle hat eigene Bedingungen, die du akzeptierst,
   wenn du die Quelle einschaltest:
