@@ -149,3 +149,20 @@ def test_coverage_percent():
     feed(stats, start, [50.0] * 61)  # 60 s covered
     now = start + timedelta(seconds=120)
     assert stats.coverage_percent(now) == pytest.approx(50)
+
+
+def test_great_britain_settings():
+    from custom_components.grid_frequency.const import AREA_GREAT_BRITAIN
+
+    gb = DEFAULT_THRESHOLDS[AREA_GREAT_BRITAIN]
+    stats = GridStatistics(ZoneInfo("Europe/London"), gb, 100.0, 30)
+    start = datetime(2026, 12, 4, 18, 15, 0, tzinfo=UTC)  # :15 is no GB boundary
+    # 80 mHz is no event in GB, 150 mHz is
+    feed(stats, start, [50.08] * 5 + [50.0] * 40 + [50.15] * 5 + [50.0] * 40)
+    events = stats.pop_finished()
+    assert len(events) == 1
+    assert events[0].extreme == 50.15
+    assert events[0].level == "minor"  # below GB "noticeable" (200 mHz)
+    assert not events[0].trading_change
+    assert is_trading_change(datetime(2026, 12, 4, 18, 31, tzinfo=UTC), 30)
+    assert not is_trading_change(datetime(2026, 12, 4, 18, 15, tzinfo=UTC), 30)

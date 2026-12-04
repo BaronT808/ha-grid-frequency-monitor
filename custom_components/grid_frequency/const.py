@@ -141,6 +141,18 @@ LOCAL_MISMATCH_SECONDS: Final = 120  # mismatch must persist this long
 HOUR_CHANGE_MINUTES_BEFORE: Final = 3
 HOUR_CHANGE_MINUTES_AFTER: Final = 3
 
+# Event list: threshold and length of the electricity trading blocks.
+# Great Britain swings much more (smaller grid, less inertia) and settles
+# in 30 minute periods; Continental Europe trades in 15 minute blocks.
+EVENT_THRESHOLD_MHZ: Final = {
+    AREA_CONTINENTAL_EUROPE: 50.0,
+    AREA_GREAT_BRITAIN: 100.0,
+}
+TRADING_BLOCK_MINUTES: Final = {
+    AREA_CONTINENTAL_EUROPE: 15,
+    AREA_GREAT_BRITAIN: 30,
+}
+
 # Events
 EVENT_STATUS_CHANGED: Final = f"{DOMAIN}_status_changed"
 EVENT_LOCAL_MISMATCH: Final = f"{DOMAIN}_local_mismatch"

@@ -54,6 +54,7 @@ from .const import (
     EVENT_SOURCE_RESTORED,
     EVENT_SOURCE_UNAVAILABLE,
     EVENT_STATUS_CHANGED,
+    EVENT_THRESHOLD_MHZ,
     FAST_SOURCE_INTERVAL,
     LOCAL_MISMATCH_SECONDS,
     MIN_SCAN_INTERVAL,
@@ -65,6 +66,7 @@ from .const import (
     STALE_AFTER_SECONDS,
     STATUS_NO_DATA,
     STATUS_NORMAL,
+    TRADING_BLOCK_MINUTES,
 )
 from .logic import (
     MismatchTracker,
@@ -195,7 +197,10 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         self._last_status: str | None = None
         self.notifier = Notifier(hass, entry.entry_id, dict(options))
         self.statistics = GridStatistics(
-            dt_util.get_default_time_zone(), self.thresholds
+            dt_util.get_default_time_zone(),
+            self.thresholds,
+            EVENT_THRESHOLD_MHZ[self.area],
+            TRADING_BLOCK_MINUTES[self.area],
         )
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}"

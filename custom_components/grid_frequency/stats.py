@@ -19,21 +19,24 @@ from .logic import Sample, level_for_deviation
 MAX_SAMPLE_GAP = timedelta(seconds=30)
 BANDS_MHZ = (20, 50, 100)
 
-EVENT_THRESHOLD_MHZ = 50.0
+DEFAULT_EVENT_THRESHOLD_MHZ = 50.0
 EVENT_MERGE = timedelta(seconds=30)
 MAX_EVENTS = 50
 LEVEL_MINOR = "minor"  # outside ±50 mHz but below "noticeable"
 
-# Electricity is traded in 15 minute blocks; changes at the block
-# boundaries cause regular, harmless frequency jumps.
-TRADING_BLOCK_MINUTES = 15
+# Electricity is traded in fixed blocks (15 min in Continental Europe,
+# 30 min in Great Britain); changes at the block boundaries cause regular,
+# harmless frequency jumps.
+DEFAULT_TRADING_BLOCK_MINUTES = 15
 TRADING_WINDOW = timedelta(minutes=3)
 
 
-def is_trading_change(ts: datetime) -> bool:
-    """Return True if ``ts`` lies within ±3 min of a quarter hour."""
+def is_trading_change(
+    ts: datetime, block_minutes: int = DEFAULT_TRADING_BLOCK_MINUTES
+) -> bool:
+    """Return True if ``ts`` lies within ±3 min of a trading block boundary."""
     seconds = ts.minute * 60 + ts.second
-    block = TRADING_BLOCK_MINUTES * 60
+    block = block_minutes * 60
     offset = seconds % block
     distance = min(offset, block - offset)
     return distance <= TRADING_WINDOW.total_seconds()
@@ -105,10 +108,18 @@ def _round(value: float | None, digits: int) -> float | None:
 class GridStatistics:
     """Keeps the daily statistics and the event list."""
 
-    def __init__(self, tz: tzinfo, thresholds: dict[str, float]) -> None:
-        """Initialise with the local time zone and the status thresholds."""
+    def __init__(
+        self,
+        tz: tzinfo,
+        thresholds: dict[str, float],
+        event_threshold_mhz: float = DEFAULT_EVENT_THRESHOLD_MHZ,
+        trading_block_minutes: int = DEFAULT_TRADING_BLOCK_MINUTES,
+    ) -> None:
+        """Initialise with time zone, status thresholds and area settings."""
         self.tz = tz
         self.thresholds = thresholds
+        self.event_threshold_mhz = event_threshold_mhz
+        self.trading_block_minutes = trading_block_minutes
         self.today: DayStats | None = None
         self.yesterday: dict[str, Any] | None = None
         self.events: list[GridEvent] = []  # newest first
@@ -188,7 +199,7 @@ class GridStatistics:
     def _track_event(
         self, ts: datetime, local: datetime, value: float, deviation: float
     ) -> None:
-        outside = abs(deviation) >= EVENT_THRESHOLD_MHZ
+        outside = abs(deviation) >= self.event_threshold_mhz
         if outside:
             if self._open is None:
                 self._open = {
@@ -227,7 +238,8 @@ class GridStatistics:
             extreme=round(self._open["extreme"], 4),
             deviation_mhz=round(deviation, 1),
             level=level,
-            trading_change=below_warning and is_trading_change(local_start),
+            trading_change=below_warning
+            and is_trading_change(local_start, self.trading_block_minutes),
         )
         self._open = None
         self.events.insert(0, event)

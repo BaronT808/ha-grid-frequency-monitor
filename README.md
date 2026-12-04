@@ -40,7 +40,7 @@ review the code myself like a developer would.
 | Notifications | Set up directly in the integration: phone push (also as critical push), notify entities, voice announcements, Home Assistant notifications |
 | Local comparison | Compares your own frequency sensors (inverters, smart plugs, batteries) with the grid value |
 | Daily statistics | Minimum/maximum with time, minutes outside ±20 / ±50 / ±100 mHz, data coverage |
-| Event list | The last 50 excursions beyond ±50 mHz, also in the logbook |
+| Event list | The last 50 excursions beyond ±50 mHz (Great Britain ±100 mHz), also in the logbook |
 | Languages | English and German |
 
 ### 3. What you need
@@ -138,9 +138,14 @@ value. Texts follow the language of your Home Assistant. Example:
 
 ### 10. Event list
 
-An **event** starts when the frequency leaves ±50 mHz and ends when it has been back inside for
-30 seconds. Events starting ±3 minutes around :00, :15, :30 or :45 and staying below warning are
+An **event** starts when the frequency leaves the event band and ends when it has been back inside for
+30 seconds. Events starting ±3 minutes around a trading block boundary and staying below warning are
 marked as **trading block change** – only a hint, nothing is suppressed.
+
+| | Event band | Trading blocks |
+|---|---|---|
+| Continental Europe | ±50 mHz | 15 min (:00, :15, :30, :45) |
+| Great Britain | ±100 mHz (the grid swings much more) | 30 min (:00, :30) |
 
 Dashboard example (markdown card, adjust the entity ID):
 
@@ -235,7 +240,7 @@ melden und testen, den Code selbst aber nicht wie ein Entwickler prüfen.
 | Benachrichtigungen | Direkt in der Integration einstellbar: Handy-Push (auch als kritischer Push), Benachrichtigungs-Entitäten, Sprachdurchsagen, Home-Assistant-Benachrichtigungen |
 | Lokaler Vergleich | Vergleicht deine eigenen Frequenzsensoren (Wechselrichter, Zwischenstecker, Akkus) mit dem Netzwert |
 | Tagesstatistik | Minimum/Maximum mit Uhrzeit, Minuten außerhalb ±20 / ±50 / ±100 mHz, Datenabdeckung |
-| Ereignisliste | Die letzten 50 Ausschläge über ±50 mHz, auch im Logbuch |
+| Ereignisliste | Die letzten 50 Ausschläge über ±50 mHz (Großbritannien ±100 mHz), auch im Logbuch |
 | Sprachen | Deutsch und Englisch |
 
 ### 3. Was du brauchst
@@ -334,9 +339,14 @@ Die Texte folgen der Sprache deines Home Assistant. Beispiel:
 
 ### 10. Ereignisliste
 
-Ein **Ereignis** beginnt, wenn die Frequenz ±50 mHz verlässt, und endet, wenn sie 30 Sekunden lang
-wieder innerhalb liegt. Ereignisse, die ±3 Minuten um :00, :15, :30 oder :45 beginnen und unter
+Ein **Ereignis** beginnt, wenn die Frequenz das Ereignisband verlässt, und endet, wenn sie 30 Sekunden lang
+wieder innerhalb liegt. Ereignisse, die ±3 Minuten um eine Handelsblock-Grenze beginnen und unter
 „Warnung“ bleiben, werden als **Handelswechsel** markiert – nur ein Hinweis, unterdrückt wird nichts.
+
+| | Ereignisband | Handelsblöcke |
+|---|---|---|
+| Kontinentaleuropa | ±50 mHz | 15 min (:00, :15, :30, :45) |
+| Großbritannien | ±100 mHz (das Netz schwankt deutlich stärker) | 30 min (:00, :30) |
 
 Dashboard-Beispiel (Markdown-Karte, Entitäts-ID anpassen):
 
