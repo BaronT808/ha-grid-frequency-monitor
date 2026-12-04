@@ -14,7 +14,7 @@ for name, path in (("custom_components", ROOT.parent), (PKG, ROOT)):
         module.__path__ = [str(path)]
         sys.modules[name] = module
 
-for sub in ("const", "logic", "messages"):
+for sub in ("const", "logic", "messages", "stats"):
     full = f"{PKG}.{sub}"
     if full not in sys.modules:
         spec = importlib.util.spec_from_file_location(full, ROOT / f"{sub}.py")

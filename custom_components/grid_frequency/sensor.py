@@ -12,9 +12,10 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfFrequency, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfFrequency, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import GridFrequencyConfigEntry
 from .const import (
@@ -43,7 +44,83 @@ class GridFrequencySensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[GridFrequencyData], Any]
     exists_fn: Callable[[GridFrequencyCoordinator], bool] = lambda _: True
+    attrs_fn: Callable[[GridFrequencyData], dict[str, Any] | None] | None = None
     always_available: bool = False
+
+
+def _today(key: str, digits: int | None = None) -> Callable[[GridFrequencyData], Any]:
+    def value(data: GridFrequencyData) -> Any:
+        if data.today is None:
+            return None
+        raw = data.today.get(key)
+        return raw if digits is None or raw is None else round(raw, digits)
+
+    return value
+
+
+def _last_event(data: GridFrequencyData) -> Any:
+    if not data.events:
+        return None
+    return dt_util.parse_datetime(data.events[0]["start"])
+
+
+DAILY_SENSORS: tuple[GridFrequencySensorDescription, ...] = (
+    GridFrequencySensorDescription(
+        key="daily_minimum",
+        device_class=SensorDeviceClass.FREQUENCY,
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=3,
+        value_fn=_today("minimum", 4),
+        attrs_fn=lambda d: {"time": d.today.get("minimum_at")} if d.today else None,
+    ),
+    GridFrequencySensorDescription(
+        key="daily_maximum",
+        device_class=SensorDeviceClass.FREQUENCY,
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=3,
+        value_fn=_today("maximum", 4),
+        attrs_fn=lambda d: {"time": d.today.get("maximum_at")} if d.today else None,
+    ),
+    GridFrequencySensorDescription(
+        key="daily_max_deviation",
+        native_unit_of_measurement=MILLIHERTZ,
+        suggested_display_precision=0,
+        value_fn=_today("max_deviation_mhz", 1),
+    ),
+    *(
+        GridFrequencySensorDescription(
+            key=f"minutes_outside_{band}",
+            device_class=SensorDeviceClass.DURATION,
+            native_unit_of_measurement=UnitOfTime.MINUTES,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            suggested_display_precision=1,
+            value_fn=_today(f"minutes_outside_{band}_mhz", 1),
+        )
+        for band in (20, 50, 100)
+    ),
+    GridFrequencySensorDescription(
+        key="events_today",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=_today("events"),
+        attrs_fn=lambda d: {"yesterday": d.yesterday} if d.yesterday else None,
+    ),
+    GridFrequencySensorDescription(
+        key="coverage",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda d: _round(d.coverage_percent, 1),
+    ),
+)
+
+LAST_EVENT = GridFrequencySensorDescription(
+    key="last_event",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    value_fn=_last_event,
+    attrs_fn=lambda d: {"events": d.events, "open_event": d.open_event},
+    always_available=True,
+)
 
 
 SENSORS: tuple[GridFrequencySensorDescription, ...] = (
@@ -139,11 +216,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    async_add_entities(
+    entities: list[SensorEntity] = [
         GridFrequencySensor(coordinator, description)
-        for description in SENSORS
+        for description in (*SENSORS, *DAILY_SENSORS)
         if description.exists_fn(coordinator)
-    )
+    ]
+    entities.append(GridFrequencyEventSensor(coordinator, LAST_EVENT))
+    async_add_entities(entities)
 
 
 class GridFrequencySensor(GridFrequencyEntity, SensorEntity):
@@ -198,6 +277,10 @@ class GridFrequencySensor(GridFrequencyEntity, SensorEntity):
             if data and data.source_errors:
                 attrs["source_errors"] = data.source_errors
             return attrs
+        if self.entity_description.attrs_fn is not None:
+            if self.coordinator.data is None:
+                return None
+            return self.entity_description.attrs_fn(self.coordinator.data)
         if self.entity_description.key == "local_frequency":
             data = self.coordinator.data
             return {
@@ -205,3 +288,9 @@ class GridFrequencySensor(GridFrequencyEntity, SensorEntity):
                 "sensors_configured": len(self.coordinator.local_sensors),
             }
         return None
+
+
+class GridFrequencyEventSensor(GridFrequencySensor):
+    """Time of the last event; the event list is kept out of the recorder."""
+
+    _unrecorded_attributes = frozenset({"events", "open_event"})

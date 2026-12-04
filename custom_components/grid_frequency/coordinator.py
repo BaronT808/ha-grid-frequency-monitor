@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from .api import (
     ElexonSource,
@@ -76,7 +78,9 @@ from .logic import (
     severity,
     source_difference_mhz,
 )
+from .messages import build_event_log
 from .notifier import Notifier
+from .stats import GridStatistics
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -103,6 +107,12 @@ class GridFrequencyData:
     local_deviation_mhz: float | None = None
     local_sensor_count: int = 0
     local_mismatch: bool = False
+    # Daily statistics and events
+    today: dict[str, Any] | None = None
+    yesterday: dict[str, Any] | None = None
+    coverage_percent: float | None = None
+    events: list[dict[str, Any]] = field(default_factory=list)
+    open_event: dict[str, Any] | None = None
 
 
 def thresholds_from_options(area: str, options: dict[str, Any]) -> dict[str, float]:
@@ -184,6 +194,12 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         self._mismatch = MismatchTracker(LOCAL_MISMATCH_SECONDS)
         self._last_status: str | None = None
         self.notifier = Notifier(hass, entry.entry_id, dict(options))
+        self.statistics = GridStatistics(
+            dt_util.get_default_time_zone(), self.thresholds
+        )
+        self._store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}"
+        )
 
     # ------------------------------------------------------------------
 
@@ -311,6 +327,52 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
             values.append(value)
         return local_median(values), len(values)
 
+    async def async_load_statistics(self) -> None:
+        """Restore statistics and events from the last run."""
+        self.statistics.load(await self._store.async_load())
+
+    async def async_save_statistics(self) -> None:
+        """Save statistics and events now (e.g. on unload)."""
+        await self._store.async_save(self.statistics.to_dict())
+
+    def _update_statistics(
+        self, data: GridFrequencyData, reference: str | None, now: datetime
+    ) -> None:
+        if reference is not None:
+            self.statistics.add(self.buffers[reference].window(BUFFER_SECONDS))
+            self._store.async_delay_save(self.statistics.to_dict, 300)
+        stats = self.statistics
+        local_day = now.astimezone(stats.tz).date().isoformat()
+        if stats.today is not None and stats.today.day == local_day:
+            data.today = {
+                **stats.today.summary(),
+                "minimum_at": stats.today.minimum_at,
+                "maximum_at": stats.today.maximum_at,
+            }
+            data.coverage_percent = stats.coverage_percent(now)
+            data.yesterday = stats.yesterday
+        elif stats.today is not None:
+            # No sample yet today: yesterday is what we have
+            data.yesterday = stats.today.summary()
+        data.events = [event.as_dict() for event in stats.events]
+        data.open_event = stats.open_event
+        language = self.hass.config.language or "en"
+        for event in stats.pop_finished():
+            payload = self._fire(f"{DOMAIN}_event_recorded", event.as_dict())
+            if self.hass.services.has_service("logbook", "log"):
+                self._notify(
+                    self.hass.services.async_call(
+                        "logbook",
+                        "log",
+                        {
+                            "name": self.config_entry.title,
+                            "message": build_event_log(payload, language),
+                            "domain": DOMAIN,
+                        },
+                    ),
+                    "logbook entry",
+                )
+
     async def _async_update_data(self) -> GridFrequencyData:
         await self._async_poll_sources()
         now = datetime.now(tz=UTC)
@@ -379,6 +441,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                     self.notifier.async_local_mismatch(payload), "local notification"
                 )
 
+        self._update_statistics(data, reference, now)
         self._fire_status_change(data)
         return data
 

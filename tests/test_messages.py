@@ -85,3 +85,23 @@ def test_local_and_source_messages():
     assert "Eigene Geräte: 49,520 Hz, Referenz: 49,990 Hz (−470 mHz)" in local.text
     src = build_source_message(KIND_SOURCE_OUTAGE, "Energy-Charts", "timeout", "de")
     assert src.text == "Energy-Charts antwortet nicht: timeout"
+
+
+def test_event_log_line():
+    from custom_components.grid_frequency.messages import build_event_log
+
+    event = {
+        "extreme": 49.8931,
+        "deviation_mhz": -106.9,
+        "duration_s": 48.0,
+        "level": "noticeable",
+        "trading_change": True,
+    }
+    assert (
+        build_event_log(event, "de")
+        == "Ereignis: 49,893 Hz (−107 mHz), 48 s, Auffällig (Handelswechsel)"
+    )
+    minor = {**event, "level": "minor", "trading_change": False, "duration_s": 130}
+    assert build_event_log(minor, "en") == (
+        "Event: 49.893 Hz (−107 mHz), 2 min 10 s, left standard range"
+    )

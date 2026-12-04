@@ -178,6 +178,33 @@
       },
       "local_deviation": {
         "name": "Local deviation"
+      },
+      "daily_minimum": {
+        "name": "Daily minimum"
+      },
+      "daily_maximum": {
+        "name": "Daily maximum"
+      },
+      "daily_max_deviation": {
+        "name": "Largest deviation today"
+      },
+      "minutes_outside_20": {
+        "name": "Minutes outside ±20 mHz today"
+      },
+      "minutes_outside_50": {
+        "name": "Minutes outside ±50 mHz today"
+      },
+      "minutes_outside_100": {
+        "name": "Minutes outside ±100 mHz today"
+      },
+      "events_today": {
+        "name": "Events today"
+      },
+      "coverage": {
+        "name": "Data coverage today"
+      },
+      "last_event": {
+        "name": "Last event"
       }
     },
     "binary_sensor": {

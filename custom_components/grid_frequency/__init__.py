@@ -18,6 +18,7 @@ async def async_setup_entry(
 ) -> bool:
     """Set up Grid Frequency Monitor from a config entry."""
     coordinator = GridFrequencyCoordinator(hass, entry)
+    await coordinator.async_load_statistics()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -29,6 +30,7 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: GridFrequencyConfigEntry
 ) -> bool:
     """Unload a config entry."""
+    await entry.runtime_data.async_save_statistics()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

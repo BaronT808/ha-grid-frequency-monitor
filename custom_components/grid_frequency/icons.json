@@ -1,11 +1,21 @@
 {
   "entity": {
     "sensor": {
-      "frequency": { "default": "mdi:sine-wave" },
-      "deviation": { "default": "mdi:plus-minus-variant" },
-      "minimum": { "default": "mdi:arrow-collapse-down" },
-      "maximum": { "default": "mdi:arrow-collapse-up" },
-      "rocof": { "default": "mdi:chart-bell-curve-cumulative" },
+      "frequency": {
+        "default": "mdi:sine-wave"
+      },
+      "deviation": {
+        "default": "mdi:plus-minus-variant"
+      },
+      "minimum": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "maximum": {
+        "default": "mdi:arrow-collapse-up"
+      },
+      "rocof": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
       "status": {
         "default": "mdi:transmission-tower",
         "state": {
@@ -17,13 +27,50 @@
           "critical": "mdi:alert-octagon"
         }
       },
-      "data_age": { "default": "mdi:timer-sand" },
-      "source_difference": { "default": "mdi:compare-horizontal" },
-      "local_frequency": { "default": "mdi:home-lightning-bolt-outline" },
-      "local_deviation": { "default": "mdi:home-alert-outline" }
+      "data_age": {
+        "default": "mdi:timer-sand"
+      },
+      "source_difference": {
+        "default": "mdi:compare-horizontal"
+      },
+      "local_frequency": {
+        "default": "mdi:home-lightning-bolt-outline"
+      },
+      "local_deviation": {
+        "default": "mdi:home-alert-outline"
+      },
+      "daily_minimum": {
+        "default": "mdi:arrow-down-bold-outline"
+      },
+      "daily_maximum": {
+        "default": "mdi:arrow-up-bold-outline"
+      },
+      "daily_max_deviation": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "minutes_outside_20": {
+        "default": "mdi:timer-outline"
+      },
+      "minutes_outside_50": {
+        "default": "mdi:timer-alert-outline"
+      },
+      "minutes_outside_100": {
+        "default": "mdi:timer-alert"
+      },
+      "events_today": {
+        "default": "mdi:counter"
+      },
+      "coverage": {
+        "default": "mdi:database-check-outline"
+      },
+      "last_event": {
+        "default": "mdi:history"
+      }
     },
     "binary_sensor": {
-      "local_mismatch": { "default": "mdi:home-alert" }
+      "local_mismatch": {
+        "default": "mdi:home-alert"
+      }
     }
   }
 }

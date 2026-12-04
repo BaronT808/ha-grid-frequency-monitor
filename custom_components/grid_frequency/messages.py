@@ -91,6 +91,9 @@ TEXTS: dict[str, dict[str, Any]] = {
         "restored_title": "📡 Netzfrequenz: Datenquelle wieder da",
         "restored_text": "{source} liefert wieder Daten.",
         "restored_speech": "Die Datenquelle der Netzfrequenz liefert wieder Daten.",
+        "event_log": "Ereignis: {extreme} Hz ({dev} mHz), {duration}, {level}{trading}",
+        "trading": " (Handelswechsel)",
+        "minor": "Standardbereich verlassen",
         "decimal": ",",
     },
     "en": {
@@ -127,6 +130,9 @@ TEXTS: dict[str, dict[str, Any]] = {
         "restored_title": "📡 Grid frequency: data source back",
         "restored_text": "{source} delivers data again.",
         "restored_speech": "The grid frequency data source delivers data again.",
+        "event_log": "Event: {extreme} Hz ({dev} mHz), {duration}, {level}{trading}",
+        "trading": " (trading block change)",
+        "minor": "left standard range",
         "decimal": ".",
     },
 }
@@ -209,4 +215,26 @@ def build_source_message(
         title=t[f"{prefix}_title"],
         text=t[f"{prefix}_text"].format(**fields),
         speech=t[f"{prefix}_speech"],
+    )
+
+
+def _duration(seconds: float) -> str:
+    seconds = round(seconds)
+    if seconds < 60:
+        return f"{seconds} s"
+    minutes, rest = divmod(seconds, 60)
+    return f"{minutes} min {rest} s" if rest else f"{minutes} min"
+
+
+def build_event_log(event: dict[str, Any], language: str) -> str:
+    """One line for the logbook about a finished event."""
+    t = _texts(language)
+    level = event.get("level", "")
+    label = t["minor"] if level == "minor" else t["levels"].get(level, level)
+    return t["event_log"].format(
+        extreme=_num(event.get("extreme"), 3, t),
+        dev=_num(event.get("deviation_mhz"), 0, t, signed=True),
+        duration=_duration(float(event.get("duration_s", 0))),
+        level=label,
+        trading=t["trading"] if event.get("trading_change") else "",
     )
