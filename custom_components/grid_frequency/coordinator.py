@@ -57,6 +57,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
     SOURCE_ELEXON,
     SOURCE_ENERGY_CHARTS,
+    SOURCE_FAILURES_BEFORE_UNAVAILABLE,
     SOURCE_GRIDRADAR,
     SOURCE_NETZFREQUENZMESSUNG,
     STALE_AFTER_SECONDS,
@@ -164,6 +165,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         self.buffers = {sid: SampleBuffer(BUFFER_SECONDS) for sid in self.sources}
         self._available: dict[str, bool | None] = dict.fromkeys(self.sources)
         self._errors: dict[str, str] = {}
+        self._failures: dict[str, int] = dict.fromkeys(self.sources, 0)
 
         self.thresholds = thresholds_from_options(self.area, options)
         self.ignore_hour_change = bool(
@@ -235,8 +237,18 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 self._set_available(source_id, False, f"authentication failed: {err}")
                 continue
             except SourceError as err:
-                self._set_available(source_id, False, str(err))
+                self._failures[source_id] += 1
+                self._errors[source_id] = str(err)
+                _LOGGER.debug(
+                    "%s failed (%s in a row): %s",
+                    source_id,
+                    self._failures[source_id],
+                    err,
+                )
+                if self._failures[source_id] >= SOURCE_FAILURES_BEFORE_UNAVAILABLE:
+                    self._set_available(source_id, False, str(err))
                 continue
+            self._failures[source_id] = 0
             added = self.buffers[source_id].add(samples)
             _LOGGER.debug(
                 "%s: %s samples, %s new, first %s, last %s",

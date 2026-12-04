@@ -149,10 +149,17 @@ class EnergyChartsSource(FrequencySource):
                 timeout=REQUEST_TIMEOUT,
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             ) as response:
-                if response.status == 404 and index + 1 < len(ENERGY_CHARTS_URLS):
-                    _LOGGER.debug("Energy-Charts %s returned 404, trying fallback", url)
-                    last_error = SourceError("HTTP 404")
-                    continue
+                if response.status == 404:
+                    if index + 1 < len(ENERGY_CHARTS_URLS):
+                        _LOGGER.debug(
+                            "Energy-Charts %s returned 404, trying fallback", url
+                        )
+                        last_error = SourceError("HTTP 404")
+                        continue
+                    # Energy-Charts answers 404 when the requested window
+                    # holds no data yet: no new values, not an outage.
+                    _LOGGER.debug("Energy-Charts: no data in the requested window")
+                    return []
                 self._check_status(response)
                 payload: Any = await response.json(content_type=None)
             self._url_index = index
