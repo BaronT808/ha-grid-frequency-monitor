@@ -1,7 +1,12 @@
 {
   "domain": "grid_frequency",
   "name": "Grid Frequency Monitor",
-  "codeowners": ["@BaronT808"],
+  "categories": [
+    "energy.meters_monitoring"
+  ],
+  "codeowners": [
+    "@BaronT808"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/BaronT808/ha-grid-frequency-monitor",
