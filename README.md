@@ -94,6 +94,18 @@ review the code myself like a developer would.
 - Do **not** use the same Gridradar token in another sensor at the same time. Gridradar remembers per
   account up to where you queried and limits the requests.
 
+**Security and privacy**
+
+- All sources are queried over encrypted HTTPS, with certificate check. Nothing is sent to the sources
+  except the request itself, and nothing about your home.
+- The Gridradar token is only sent to Gridradar, in the request header, never in a URL or the log. Like
+  every Home Assistant integration, it is stored in Home Assistant's configuration (`.storage`), so keep
+  your backups protected.
+- Answers from the sources are checked before use: values outside 45–55 Hz, timestamps in the future and
+  answers over 5 MB are discarded, broken answers only affect that one source, and a requested pause is
+  capped at 15 minutes. Error texts from a source are shortened and stripped of links before they show up
+  in notifications.
+
 ### 7. Alert levels
 
 Deviation from 50 Hz. In normal operation the frequency moves randomly within about ±20 mHz.
@@ -294,6 +306,18 @@ melden und testen, den Code selbst aber nicht wie ein Entwickler prüfen.
   kostenpflichtigen individuellen Konto.
 - Denselben Gridradar-Token **nicht** gleichzeitig in einem anderen Sensor nutzen. Gridradar merkt sich
   pro Konto, bis wohin abgefragt wurde, und begrenzt die Anfragen.
+
+**Sicherheit und Datenschutz**
+
+- Alle Quellen werden verschlüsselt über HTTPS abgefragt, mit Prüfung des Zertifikats. An die Quellen geht
+  nur die Abfrage selbst, nichts über dein Zuhause.
+- Der Gridradar-Token geht nur an Gridradar, im Kopf der Anfrage, nie in einer URL oder im Log. Wie bei
+  jeder Home-Assistant-Integration liegt er in der Konfiguration von Home Assistant (`.storage`), deshalb
+  Backups geschützt aufbewahren.
+- Antworten der Quellen werden vor der Nutzung geprüft: Werte außerhalb von 45–55 Hz, Zeitstempel aus der
+  Zukunft und Antworten über 5 MB werden verworfen, eine kaputte Antwort betrifft nur diese eine Quelle,
+  und eine verlangte Pause dauert höchstens 15 Minuten. Fehlertexte einer Quelle werden gekürzt und von
+  Links befreit, bevor sie in Benachrichtigungen erscheinen.
 
 ### 7. Warnstufen
 

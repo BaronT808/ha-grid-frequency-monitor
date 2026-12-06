@@ -77,6 +77,7 @@ from .logic import (
     confirm_level,
     evaluate_level,
     local_median,
+    safe_text,
     severity,
     source_difference_mhz,
 )
@@ -225,6 +226,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         )
 
     def _set_available(self, source_id: str, available: bool, error: str = "") -> None:
+        error = safe_text(error)
         previous = self._available.get(source_id)
         self._available[source_id] = available
         if available:
@@ -259,7 +261,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 continue
             except SourceError as err:
                 self._failures[source_id] += 1
-                self._errors[source_id] = str(err)
+                self._errors[source_id] = safe_text(err)
                 _LOGGER.debug(
                     "%s failed (%s in a row): %s",
                     source_id,
