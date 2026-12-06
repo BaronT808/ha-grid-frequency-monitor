@@ -8,7 +8,7 @@ so the coordinator can pass whatever the reference source delivered.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
 from .const import NOMINAL_FREQUENCY, STATUS_LEVELS, STATUS_NORMAL, STATUS_WARNING
@@ -148,7 +148,13 @@ class GridStatistics:
             self.yesterday = data.get("yesterday")
             self.events = [GridEvent(**e) for e in data.get("events", [])][:MAX_EVENTS]
             if data.get("last_ts"):
-                self._last_ts = datetime.fromisoformat(data["last_ts"])
+                last_ts = datetime.fromisoformat(data["last_ts"])
+                # Ignore a stored timestamp from the future (left by a bogus
+                # sample of an older version), it would block all new samples.
+                if last_ts.tzinfo is not None and last_ts <= datetime.now(
+                    tz=UTC
+                ) + timedelta(minutes=5):
+                    self._last_ts = last_ts
         except (TypeError, ValueError, KeyError):
             self.today, self.yesterday, self.events, self._last_ts = (
                 None,

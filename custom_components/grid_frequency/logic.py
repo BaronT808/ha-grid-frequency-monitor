@@ -38,6 +38,17 @@ Sample = tuple[datetime, float]
 PLAUSIBLE_MIN_HZ = 45.0
 PLAUSIBLE_MAX_HZ = 55.0
 
+# Samples stamped further ahead than this are dropped: a single bogus
+# timestamp (e.g. year 9999) would otherwise empty the buffer and block
+# the statistics, which only accept newer samples.
+MAX_FUTURE_SECONDS = 5 * 60
+
+# Upper bound for a server's Retry-After request.
+MAX_RETRY_AFTER_SECONDS = 15 * 60
+
+# Text that comes from a source (error messages) is shortened to this.
+MAX_EXTERNAL_TEXT = 200
+
 
 class ParseError(ValueError):
     """Raised when a source payload has an unexpected structure."""
@@ -56,9 +67,14 @@ def _to_datetime(value: Any) -> datetime | None:
         return None
     if isinstance(value, (int, float)):
         seconds = float(value)
+        if math.isnan(seconds) or math.isinf(seconds):
+            return None
         if seconds > 1e11:  # milliseconds
             seconds /= 1000.0
-        return datetime.fromtimestamp(seconds, tz=UTC)
+        try:
+            return datetime.fromtimestamp(seconds, tz=UTC)
+        except (OverflowError, OSError, ValueError):
+            return None
     if isinstance(value, str):
         text = value.strip()
         if not text:
@@ -90,13 +106,16 @@ def _to_frequency(value: Any) -> float | None:
     return number
 
 
-def _clean(pairs: Iterable[tuple[Any, Any]]) -> list[Sample]:
+def _clean(
+    pairs: Iterable[tuple[Any, Any]], now: datetime | None = None
+) -> list[Sample]:
     """Turn raw (timestamp, value) pairs into sorted, valid samples."""
+    latest = (now or datetime.now(tz=UTC)) + timedelta(seconds=MAX_FUTURE_SECONDS)
     samples: list[Sample] = []
     for raw_ts, raw_value in pairs:
         ts = _to_datetime(raw_ts)
         freq = _to_frequency(raw_value)
-        if ts is not None and freq is not None:
+        if ts is not None and freq is not None and ts <= latest:
             samples.append((ts, freq))
     samples.sort(key=lambda item: item[0])
     return samples
@@ -205,6 +224,44 @@ def parse_netzfrequenzmessung(text: Any) -> list[Sample]:
     if freq is None or stamp is None:
         raise ParseError("netzfrequenzmessung: <f> or <z> missing")
     return _clean([(stamp.group(1), freq.group(1))])
+
+
+# ---------------------------------------------------------------------------
+# Untrusted values from the sources
+# ---------------------------------------------------------------------------
+
+
+def parse_retry_after(value: Any) -> float | None:
+    """Return the Retry-After delay in seconds, capped, or None.
+
+    Only the numeric form is supported; dates, negative, NaN and infinite
+    values are ignored so the caller falls back to its default.
+    """
+    if value is None:
+        return None
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(seconds) or math.isinf(seconds) or seconds < 0:
+        return None
+    return min(seconds, MAX_RETRY_AFTER_SECONDS)
+
+
+_UNSAFE_TEXT = re.compile(r"[\x00-\x1f\x7f<>\[\]`]")
+_SPACES = re.compile(r"\s+")
+
+
+def safe_text(value: Any, limit: int = MAX_EXTERNAL_TEXT) -> str:
+    """Make text from a source safe for logs, attributes and notifications.
+
+    Removes control characters and the characters that Markdown and HTML
+    use for links, images and tags, and shortens the text.
+    """
+    text = _SPACES.sub(" ", _UNSAFE_TEXT.sub(" ", str(value))).strip()
+    if len(text) > limit:
+        text = text[: limit - 1].rstrip() + "…"
+    return text
 
 
 # ---------------------------------------------------------------------------

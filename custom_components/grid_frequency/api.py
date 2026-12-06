@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+import json
 import logging
 from typing import Any
 
@@ -16,12 +17,14 @@ from .logic import (
     parse_energy_charts,
     parse_gridradar,
     parse_netzfrequenzmessung,
+    parse_retry_after,
+    safe_text,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
-USER_AGENT = "HomeAssistant-GridFrequencyMonitor/0.1 (+https://github.com/BaronT808/ha-grid-frequency-monitor)"
+USER_AGENT = "HomeAssistant-GridFrequencyMonitor/0.5 (+https://github.com/BaronT808/ha-grid-frequency-monitor)"
 
 ENERGY_CHARTS_URLS = (
     "https://api.energy-charts.info/v2/frequency",
@@ -31,6 +34,11 @@ GRIDRADAR_URL = "https://api.gridradar.net/query"
 GRIDRADAR_METRIC = "frequency-ucte-median-1s"
 ELEXON_URL = "https://data.elexon.co.uk/bmrs/api/v1/system/frequency/stream"
 NETZFREQUENZMESSUNG_URL = "https://dat.netzfrequenzmessung.de:9080/frequenz.xml"
+
+# Largest response we read. A normal answer is well below 1 MB.
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+# Pause when a source asks us to slow down without saying how long.
+DEFAULT_RETRY_AFTER = 120
 
 
 class SourceError(Exception):
@@ -90,7 +98,7 @@ class FrequencySource:
         try:
             return await self._async_fetch()
         except SourceRateLimited as err:
-            delay = err.retry_after if err.retry_after else 120
+            delay = err.retry_after if err.retry_after else DEFAULT_RETRY_AFTER
             self._blocked_until = datetime.now(tz=UTC) + timedelta(seconds=delay)
             raise
         except ParseError as err:
@@ -99,6 +107,10 @@ class FrequencySource:
             raise SourceError(f"{self.source_id}: timeout") from err
         except aiohttp.ClientError as err:
             raise SourceError(f"{self.source_id}: {err}") from err
+        except (ValueError, TypeError, KeyError, IndexError) as err:
+            # Not JSON, wrong encoding or an unexpected structure: an error
+            # of this source only, never of the whole update.
+            raise SourceError(f"{self.source_id}: invalid response") from err
 
     async def _async_fetch(self) -> list[Sample]:
         raise NotImplementedError
@@ -108,16 +120,30 @@ class FrequencySource:
         if response.status in (401, 403):
             raise SourceAuthError(f"HTTP {response.status}")
         if response.status == 429:
-            retry: float | None = None
-            header = response.headers.get("Retry-After")
-            if header:
-                try:
-                    retry = float(header)
-                except ValueError:
-                    retry = None
-            raise SourceRateLimited(retry)
+            raise SourceRateLimited(
+                parse_retry_after(response.headers.get("Retry-After"))
+            )
         if response.status >= 400:
             raise SourceError(f"HTTP {response.status}")
+
+    @staticmethod
+    async def _read_body(response: aiohttp.ClientResponse) -> bytes:
+        """Read the body, refusing answers larger than MAX_RESPONSE_BYTES."""
+        if (
+            response.content_length is not None
+            and response.content_length > MAX_RESPONSE_BYTES
+        ):
+            raise SourceError("response too large")
+        body = bytearray()
+        async for chunk in response.content.iter_chunked(64 * 1024):
+            body.extend(chunk)
+            if len(body) > MAX_RESPONSE_BYTES:
+                raise SourceError("response too large")
+        return bytes(body)
+
+    async def _read_json(self, response: aiohttp.ClientResponse) -> Any:
+        """Read and decode a JSON body with the size limit."""
+        return json.loads(await self._read_body(response))
 
 
 class EnergyChartsSource(FrequencySource):
@@ -161,7 +187,7 @@ class EnergyChartsSource(FrequencySource):
                     _LOGGER.debug("Energy-Charts: no data in the requested window")
                     return []
                 self._check_status(response)
-                payload: Any = await response.json(content_type=None)
+                payload: Any = await self._read_json(response)
             self._url_index = index
             return parse_energy_charts(payload)
         raise last_error or SourceError("Energy-Charts: no endpoint available")
@@ -200,7 +226,7 @@ class GridradarSource(FrequencySource):
             },
         ) as response:
             self._check_status(response)
-            payload: Any = await response.json(content_type=None)
+            payload: Any = await self._read_json(response)
         # Errors may also come as a table: {"columns": ["code", "msg"],
         # "data": [[429, "Limitation: minimum request interval"]]}
         if isinstance(payload, dict) and payload.get("columns") == ["code", "msg"]:
@@ -209,10 +235,10 @@ class GridradarSource(FrequencySource):
             if code == 429:
                 raise SourceRateLimited(None)
             if code in (401, 403):
-                raise SourceAuthError(str(message))
-            raise SourceError(f"Gridradar: {code} {message}")
+                raise SourceAuthError(safe_text(message))
+            raise SourceError(safe_text(f"Gridradar: {code} {message}"))
         if isinstance(payload, dict) and payload.get("error"):
-            message = str(payload.get("error"))
+            message = safe_text(payload.get("error"))
             if "token" in message.lower() or "auth" in message.lower():
                 raise SourceAuthError(message)
             raise SourceError(f"Gridradar: {message}")
@@ -238,7 +264,7 @@ class ElexonSource(FrequencySource):
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         ) as response:
             self._check_status(response)
-            payload: Any = await response.json(content_type=None)
+            payload: Any = await self._read_json(response)
         return parse_elexon(payload)
 
 
@@ -259,5 +285,5 @@ class NetzfrequenzmessungSource(FrequencySource):
             headers={"User-Agent": USER_AGENT, "Accept": "application/xml,text/xml"},
         ) as response:
             self._check_status(response)
-            text = await response.text()
+            text = (await self._read_body(response)).decode("utf-8", "replace")
         return parse_netzfrequenzmessung(text)

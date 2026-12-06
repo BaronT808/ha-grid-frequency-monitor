@@ -223,3 +223,67 @@ def test_gridradar_timestamp_without_timezone():
     ts, value = parse_gridradar(payload)[0]
     assert value == 49.9897
     assert ts.isoformat() == "2021-05-26T02:36:17.300000+00:00"
+
+
+# --- untrusted source data -------------------------------------------------
+
+
+def test_future_timestamps_are_dropped():
+    from custom_components.grid_frequency.logic import _clean
+
+    now = T0
+    samples = _clean(
+        [
+            (now.timestamp(), 50.0),
+            ((now + timedelta(minutes=4)).timestamp(), 50.01),
+            ((now + timedelta(minutes=6)).timestamp(), 50.02),
+            ("9999-12-31T23:59:59Z", 50.03),
+        ],
+        now=now,
+    )
+    assert [v for _, v in samples] == [50.0, 50.01]
+
+
+def test_parsers_drop_far_future_samples():
+    payload = [{"measurementTime": "9999-12-31T23:59:59Z", "frequency": 50.0}]
+    assert parse_elexon(payload) == []
+
+
+@pytest.mark.parametrize("raw", [1e20, -1e20, float("nan"), float("inf"), 9e15])
+def test_absurd_timestamps_do_not_raise(raw):
+    payload = {"unix_seconds": [raw], "data": [50.0]}
+    assert parse_energy_charts(payload) == []
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("30", 30.0),
+        ("0", 0.0),
+        ("1e20", 900.0),
+        ("86400", 900.0),
+        ("nan", None),
+        ("inf", None),
+        ("-5", None),
+        ("Wed, 21 Oct 2026 07:28:00 GMT", None),
+        (None, None),
+    ],
+)
+def test_parse_retry_after(header, expected):
+    from custom_components.grid_frequency.logic import parse_retry_after
+
+    assert parse_retry_after(header) == expected
+
+
+def test_safe_text_removes_markup_and_shortens():
+    from custom_components.grid_frequency.logic import safe_text
+
+    text = safe_text("bad ![x](https://evil.example/a.png) <img src=x>\n\tok")
+    assert "[" not in text and "<" not in text and "\n" not in text
+    assert text.startswith("bad !")
+    assert text.endswith("ok")
+    long = safe_text("x" * 500)
+    assert len(long) == 200 and long.endswith("…")
+    assert safe_text("HTTP 503 (Service Unavailable)") == (
+        "HTTP 503 (Service Unavailable)"
+    )

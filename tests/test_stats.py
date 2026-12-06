@@ -166,3 +166,12 @@ def test_great_britain_settings():
     assert not events[0].trading_change
     assert is_trading_change(datetime(2026, 12, 4, 18, 31, tzinfo=UTC), 30)
     assert not is_trading_change(datetime(2026, 12, 4, 18, 15, tzinfo=UTC), 30)
+
+
+def test_load_ignores_future_last_ts():
+    stats = GridStatistics(BERLIN, CE)
+    stats.load({"last_ts": "9999-12-31T23:59:59+00:00"})
+    assert stats._last_ts is None
+    past = "2026-12-01T10:00:00+00:00"
+    stats.load({"last_ts": past})
+    assert stats._last_ts == datetime.fromisoformat(past)
