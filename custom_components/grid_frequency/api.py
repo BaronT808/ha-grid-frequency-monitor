@@ -107,9 +107,10 @@ class FrequencySource:
             raise SourceError(f"{self.source_id}: timeout") from err
         except aiohttp.ClientError as err:
             raise SourceError(f"{self.source_id}: {err}") from err
-        except (ValueError, TypeError, KeyError, IndexError) as err:
-            # Not JSON, wrong encoding or an unexpected structure: an error
-            # of this source only, never of the whole update.
+        except (ValueError, TypeError, KeyError, IndexError, RecursionError) as err:
+            # Not JSON, wrong encoding, nested too deeply for the parser or an
+            # unexpected structure: an error of this source only, never of
+            # the whole update.
             raise SourceError(f"{self.source_id}: invalid response") from err
 
     async def _async_fetch(self) -> list[Sample]:

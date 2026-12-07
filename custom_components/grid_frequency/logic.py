@@ -248,6 +248,12 @@ def parse_retry_after(value: Any) -> float | None:
     return min(seconds, MAX_RETRY_AFTER_SECONDS)
 
 
+# Web addresses, with or without scheme (``https://x.y/z``, ``www.x.y``,
+# ``x.y/z``): Home Assistant turns them into clickable links.
+_URLS = re.compile(
+    r"(?:\b[a-z][a-z0-9+.-]*://|\bwww\.)\S+|\b[\w-]+(?:\.[\w-]+)+/\S*",
+    re.IGNORECASE,
+)
 _UNSAFE_TEXT = re.compile(r"[\x00-\x1f\x7f<>\[\]`]")
 _SPACES = re.compile(r"\s+")
 
@@ -255,10 +261,11 @@ _SPACES = re.compile(r"\s+")
 def safe_text(value: Any, limit: int = MAX_EXTERNAL_TEXT) -> str:
     """Make text from a source safe for logs, attributes and notifications.
 
-    Removes control characters and the characters that Markdown and HTML
-    use for links, images and tags, and shortens the text.
+    Removes web addresses, control characters and the characters that
+    Markdown and HTML use for links, images and tags, and shortens the text.
     """
-    text = _SPACES.sub(" ", _UNSAFE_TEXT.sub(" ", str(value))).strip()
+    text = _URLS.sub("(link removed)", str(value))
+    text = _SPACES.sub(" ", _UNSAFE_TEXT.sub(" ", text)).strip()
     if len(text) > limit:
         text = text[: limit - 1].rstrip() + "…"
     return text

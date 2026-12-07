@@ -275,7 +275,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                     err,
                 )
                 if self._failures[source_id] >= SOURCE_FAILURES_BEFORE_UNAVAILABLE:
-                    self._set_available(source_id, False, str(err))
+                    self._set_available(source_id, False, safe_text(err))
                 continue
             self._failures[source_id] = 0
             added = self.buffers[source_id].add(samples)
