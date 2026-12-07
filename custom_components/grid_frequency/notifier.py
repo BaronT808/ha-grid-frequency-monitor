@@ -30,10 +30,10 @@ from .messages import (
     KIND_SOURCE_OUTAGE,
     KIND_SOURCE_RESTORED,
     Message,
+    StatusNotificationTracker,
     build_local_message,
     build_source_message,
     build_status_message,
-    status_notification_kind,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,6 +69,7 @@ class Notifier:
         self.critical_push = bool(options.get(CONF_NOTIFY_CRITICAL_PUSH, False))
         self.tts_entity: str | None = options.get(CONF_TTS_ENTITY) or None
         self.media_players: list[str] = list(options.get(CONF_TTS_MEDIA_PLAYERS, []))
+        self._status = StatusNotificationTracker()
 
     @property
     def language(self) -> str:
@@ -79,7 +80,7 @@ class Notifier:
 
     async def async_status_changed(self, payload: dict[str, Any]) -> None:
         """Handle a status change."""
-        kind = status_notification_kind(
+        kind = self._status.kind(
             payload.get("old_status", ""), payload.get("new_status", ""), self.min_level
         )
         if kind is None or (kind == KIND_CLEAR and not self.on_clear):

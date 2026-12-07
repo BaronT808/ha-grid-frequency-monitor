@@ -105,3 +105,47 @@ def test_event_log_line():
     assert build_event_log(minor, "en") == (
         "Event: 49.893 Hz (−107 mHz), 2 min 10 s, left standard range"
     )
+
+
+# --- notifications across "no data" -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        # start without data, then straight into an alarm: must alert
+        ([("no_data", "alarm")], [KIND_ALERT]),
+        # alarm already reported, gap, alarm again: no second alert
+        (
+            [("normal", "alarm"), ("alarm", "no_data"), ("no_data", "alarm")],
+            [KIND_ALERT, None, None],
+        ),
+        # alarm, gap, back to normal: all-clear
+        (
+            [("normal", "alarm"), ("alarm", "no_data"), ("no_data", "normal")],
+            [KIND_ALERT, None, KIND_CLEAR],
+        ),
+        # warning, gap, escalation to critical: alert
+        (
+            [("normal", "warning"), ("warning", "no_data"), ("no_data", "critical")],
+            [KIND_ALERT, None, KIND_ALERT],
+        ),
+        # normal, gap, normal: nothing
+        ([("normal", "no_data"), ("no_data", "normal")], [None, None]),
+        # below the chosen level: nothing
+        ([("no_data", "noticeable")], [None]),
+        # unchanged behaviour without gaps
+        ([("normal", "warning"), ("warning", "normal")], [KIND_ALERT, KIND_CLEAR]),
+    ],
+)
+def test_status_tracker_across_no_data(changes, expected):
+    from custom_components.grid_frequency.messages import StatusNotificationTracker
+
+    tracker = StatusNotificationTracker()
+    assert [tracker.kind(old, new, "warning") for old, new in changes] == expected
+
+
+def test_status_tracker_off():
+    from custom_components.grid_frequency.messages import StatusNotificationTracker
+
+    assert StatusNotificationTracker().kind("no_data", "critical", "off") is None

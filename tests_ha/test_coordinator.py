@@ -24,6 +24,7 @@ from custom_components.grid_frequency.const import (
     STATUS_NO_DATA,
     STATUS_NORMAL,
 )
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -361,3 +362,92 @@ async def test_new_setup_stores_token_in_data(
         result["flow_id"], {"next_step_id": "settings"}
     )
     assert CONF_GRIDRADAR_TOKEN not in str(result["data_schema"].schema)
+
+
+# --- findings of the external reviews (0.5.4) --------------------------------
+
+
+async def test_deeply_nested_json_only_hits_that_source(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """A small but deeply nested answer is a source error, not a crash."""
+    aioclient_mock.get(EC_URL, json=energy_charts([50.0] * 60))
+    aioclient_mock.post(GRIDRADAR_URL, text="[" * 200_000)
+    entry = await setup_entry(hass, data={CONF_GRIDRADAR_TOKEN: "token"})
+    for _ in range(2):
+        data = await refresh(hass, entry)
+
+    assert entry.runtime_data.last_update_success
+    assert data.status == STATUS_NORMAL
+    assert data.source_errors[SOURCE_GRIDRADAR] == "gridradar: invalid response"
+    assert data.sources_available[SOURCE_ENERGY_CHARTS] is True
+
+
+async def test_link_in_source_error_is_removed(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """A web address in a source's error text never reaches HA."""
+    aioclient_mock.get(EC_URL, json=energy_charts([50.0] * 60))
+    aioclient_mock.post(
+        GRIDRADAR_URL, json={"error": "Details: https://evil.example/login"}
+    )
+    entry = await setup_entry(hass, data={CONF_GRIDRADAR_TOKEN: "token"})
+    for _ in range(2):
+        data = await refresh(hass, entry)
+
+    error = data.source_errors[SOURCE_GRIDRADAR]
+    assert "evil" not in error
+    assert "(link removed)" in error
+
+
+def _alerts(hass: HomeAssistant) -> list[str]:
+    """Titles of the integration's persistent alert notifications."""
+    return [
+        n["title"]
+        for n in persistent_notification._async_get_or_create_notifications(
+            hass
+        ).values()
+        if n["notification_id"].endswith("_alert")
+    ]
+
+
+async def test_alarm_after_no_data_is_notified(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """Starting without data and going straight into an alarm notifies."""
+    old = datetime.now(tz=UTC) - timedelta(minutes=15)
+    mock_ec(aioclient_mock, json=energy_charts([50.0] * 60, end=old))
+    entry = await setup_entry(hass, options={CONF_CONFIRM_ALARM: False})
+    assert entry.runtime_data.data.status == STATUS_NO_DATA
+    assert _alerts(hass) == []
+
+    mock_ec(aioclient_mock, json=energy_charts([49.4] * 60))
+    data = await refresh(hass, entry)
+    assert data.status == STATUS_ALARM
+    assert len(_alerts(hass)) == 1
+
+
+async def test_no_second_alert_after_gap(hass: HomeAssistant, aioclient_mock) -> None:
+    """Alarm, gap without data, alarm again: reported only once."""
+    mock_ec(aioclient_mock, json=energy_charts([49.4] * 60))
+    entry = await setup_entry(hass, options={CONF_CONFIRM_ALARM: False})
+    assert entry.runtime_data.data.status == STATUS_ALARM
+    notifier = entry.runtime_data.notifier
+    sent = []
+    original = notifier._async_send
+
+    async def capture(message):
+        sent.append(message.kind)
+        await original(message)
+
+    notifier._async_send = capture
+
+    old = datetime.now(tz=UTC) - timedelta(minutes=15)
+    entry.runtime_data.buffers[SOURCE_ENERGY_CHARTS]._samples.clear()
+    mock_ec(aioclient_mock, json=energy_charts([49.4] * 60, end=old))
+    assert (await refresh(hass, entry)).status == STATUS_NO_DATA
+
+    mock_ec(aioclient_mock, json=energy_charts([49.4] * 60))
+    assert (await refresh(hass, entry)).status == STATUS_ALARM
+    await hass.async_block_till_done()
+    assert sent == []

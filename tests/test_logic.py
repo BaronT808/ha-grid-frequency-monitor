@@ -287,3 +287,35 @@ def test_safe_text_removes_markup_and_shortens():
     assert safe_text("HTTP 503 (Service Unavailable)") == (
         "HTTP 503 (Service Unavailable)"
     )
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Details: https://evil.example/login",
+        "see http://1.2.3.4:8080/x?y=1 now",
+        "visit www.evil.example today",
+        "go to evil.example/login please",
+        "HXXP hxxps://evil.example/a",
+    ],
+)
+def test_safe_text_removes_links(raw):
+    from custom_components.grid_frequency.logic import safe_text
+
+    text = safe_text(raw)
+    assert "evil" not in text and "1.2.3.4" not in text
+    assert "(link removed)" in text
+
+
+def test_safe_text_keeps_normal_errors():
+    from custom_components.grid_frequency.logic import safe_text
+
+    for msg in (
+        "HTTP 503",
+        "gridradar: invalid response",
+        "energy_charts: timeout",
+        "Gridradar: 429 Limitation: minimum request interval",
+        "authentication failed: HTTP 401",
+        "value 50.01 Hz out of range",
+    ):
+        assert safe_text(msg) == msg

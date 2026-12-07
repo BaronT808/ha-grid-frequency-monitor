@@ -13,6 +13,7 @@ from .const import (
     NOTIFY_LEVEL_OFF,
     STATUS_LEVELS,
     STATUS_NO_DATA,
+    STATUS_NORMAL,
 )
 
 KIND_ALERT = "alert"
@@ -50,6 +51,31 @@ def status_notification_kind(old: str, new: str, min_level: str) -> str | None:
     if old_i >= threshold > new_i:
         return KIND_CLEAR
     return None
+
+
+class StatusNotificationTracker:
+    """Decide status notifications across gaps without data.
+
+    "No data" itself is never notified, but it must not hide a real change
+    either: after a gap the new status is compared with the last real one.
+    So "no data -> alarm" alerts (unless the alarm was already reported
+    before the gap) and "alarm -> no data -> normal" gives the all-clear.
+    """
+
+    def __init__(self) -> None:
+        """Start without a known status."""
+        self._last_level: str | None = None
+
+    def kind(self, old: str, new: str, min_level: str) -> str | None:
+        """Return KIND_ALERT, KIND_CLEAR or None for a status change."""
+        if new == STATUS_NO_DATA:
+            if old in STATUS_LEVELS:
+                self._last_level = old
+            return None
+        if old == STATUS_NO_DATA:
+            old = self._last_level or STATUS_NORMAL
+        self._last_level = new
+        return status_notification_kind(old, new, min_level)
 
 
 # ---------------------------------------------------------------------------
