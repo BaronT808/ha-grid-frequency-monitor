@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.config_entries import (
+    SOURCE_REAUTH,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -207,10 +209,13 @@ class GridFrequencyConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the initial setup."""
 
     VERSION = 1
+    # 1.2: the Gridradar token moved from the options to the entry data.
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialise the flow."""
         self._area: str | None = None
+        self._token: str = ""
         self._options: dict[str, Any] = {}
 
     async def async_step_user(
@@ -256,12 +261,10 @@ class GridFrequencyConfigFlow(ConfigFlow, domain=DOMAIN):
                     user_input.get(CONF_USE_NETZFREQUENZMESSUNG, False)
                 )
             }
-            if token:
-                if error := await _validate_gridradar(self.hass, token):
-                    errors["base"] = error
-                else:
-                    options[CONF_GRIDRADAR_TOKEN] = token
+            if token and (error := await _validate_gridradar(self.hass, token)):
+                errors["base"] = error
             if not errors:
+                self._token = token
                 self._options = options
                 return await self.async_step_notify()
 
@@ -287,9 +290,12 @@ class GridFrequencyConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
             else:
                 assert self._area is not None
+                data: dict[str, Any] = {CONF_AREA: self._area}
+                if self._token:
+                    data[CONF_GRIDRADAR_TOKEN] = self._token
                 return self.async_create_entry(
                     title=f"Grid Frequency {AREA_TITLES[self._area]}",
-                    data={CONF_AREA: self._area},
+                    data=data,
                     options={**self._options, **user_input},
                 )
         return self.async_show_form(
@@ -297,6 +303,58 @@ class GridFrequencyConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=_notify_schema(self.hass, self._options),
             errors=errors,
         )
+
+    # -- credentials: reconfigure and re-authentication --------------------
+
+    async def _async_token_step(
+        self, step_id: str, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        """Ask for a new Gridradar token; an empty field removes Gridradar."""
+        entry = (
+            self._get_reauth_entry()
+            if self.source == SOURCE_REAUTH
+            else self._get_reconfigure_entry()
+        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token = (user_input.get(CONF_GRIDRADAR_TOKEN) or "").strip()
+            if token and (error := await _validate_gridradar(self.hass, token)):
+                errors["base"] = error
+            else:
+                data = {
+                    k: v for k, v in entry.data.items() if k != CONF_GRIDRADAR_TOKEN
+                }
+                if token:
+                    data[CONF_GRIDRADAR_TOKEN] = token
+                return self.async_update_reload_and_abort(entry, data=data)
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema(
+                {vol.Optional(CONF_GRIDRADAR_TOKEN): TOKEN_SELECTOR}
+            ),
+            errors=errors,
+            description_placeholders={"title": entry.title},
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Gridradar rejected the stored token."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Enter a new token or leave it empty to stop using Gridradar."""
+        return await self._async_token_step("reauth_confirm", user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change or remove the Gridradar token."""
+        if self._get_reconfigure_entry().data[CONF_AREA] != AREA_CONTINENTAL_EUROPE:
+            return self.async_abort(reason="reconfigure_not_supported")
+        return await self._async_token_step("reconfigure", user_input)
 
     @staticmethod
     @callback
@@ -318,7 +376,6 @@ def _number(minimum: float, maximum: float, step: float, unit: str) -> NumberSel
 
 
 SETTINGS_KEYS = (
-    CONF_GRIDRADAR_TOKEN,
     CONF_USE_NETZFREQUENZMESSUNG,
     CONF_THRESHOLD_NOTICEABLE,
     CONF_THRESHOLD_WARNING,
@@ -376,33 +433,13 @@ class GridFrequencyOptionsFlow(OptionsFlow):
             ]
             if levels != sorted(levels) or len(set(levels)) != len(levels):
                 errors["base"] = "thresholds_order"
-            token = (user_input.get(CONF_GRIDRADAR_TOKEN) or "").strip()
-            if (
-                not errors
-                and area == AREA_CONTINENTAL_EUROPE
-                and token
-                and token != options.get(CONF_GRIDRADAR_TOKEN)
-                and (error := await _validate_gridradar(self.hass, token))
-            ):
-                errors["base"] = error
             if not errors:
-                new_options = {**user_input}
-                if area == AREA_CONTINENTAL_EUROPE:
-                    new_options[CONF_GRIDRADAR_TOKEN] = token
-                return self._save(SETTINGS_KEYS, new_options)
+                return self._save(SETTINGS_KEYS, user_input)
 
         defaults = DEFAULT_THRESHOLDS[area]
         current = {**defaults, **options}
         fields: dict[Any, Any] = {}
         if area == AREA_CONTINENTAL_EUROPE:
-            fields[
-                vol.Optional(
-                    CONF_GRIDRADAR_TOKEN,
-                    description={
-                        "suggested_value": options.get(CONF_GRIDRADAR_TOKEN, "")
-                    },
-                )
-            ] = TOKEN_SELECTOR
             fields[
                 vol.Required(
                     CONF_USE_NETZFREQUENZMESSUNG,

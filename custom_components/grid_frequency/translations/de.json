@@ -42,6 +42,20 @@
           "tts_entity": "Nötig für Durchsagen, z. B. Google Translate, Piper oder Home Assistant Cloud.",
           "tts_media_players": "Durchsagen sind kurz und ohne Emojis."
         }
+      },
+      "reauth_confirm": {
+        "title": "Gridradar-Token abgelehnt",
+        "description": "Gridradar akzeptiert den gespeicherten Token für {title} nicht mehr. Gib einen neuen Token ein oder lass das Feld leer, um Gridradar nicht mehr zu nutzen. Die anderen Quellen laufen in beiden Fällen weiter.",
+        "data": {
+          "gridradar_token": "Gridradar-API-Token"
+        }
+      },
+      "reconfigure": {
+        "title": "Gridradar-Token",
+        "description": "Gib einen neuen Gridradar-API-Token für {title} ein oder lass das Feld leer, um Gridradar nicht mehr zu nutzen. Der gespeicherte Token wird nicht angezeigt.",
+        "data": {
+          "gridradar_token": "Gridradar-API-Token"
+        }
       }
     },
     "error": {
@@ -50,7 +64,10 @@
       "tts_incomplete": "Für Durchsagen bitte sowohl eine Sprachausgabe als auch mindestens einen Lautsprecher wählen."
     },
     "abort": {
-      "already_configured": "Dieses Synchrongebiet ist bereits eingerichtet."
+      "already_configured": "Dieses Synchrongebiet ist bereits eingerichtet.",
+      "reauth_successful": "Der Gridradar-Token wurde aktualisiert.",
+      "reconfigure_successful": "Der Gridradar-Token wurde aktualisiert.",
+      "reconfigure_not_supported": "Für dieses Gebiet gibt es nichts neu zu konfigurieren. Alle anderen Einstellungen findest du in den Optionen."
     }
   },
   "options": {
@@ -83,7 +100,6 @@
         "title": "Optionen Grid Frequency Monitor",
         "description": "Grenzwerte sind Abweichungen von 50 Hz in mHz (100 mHz = 0,1 Hz).",
         "data": {
-          "gridradar_token": "Gridradar-API-Token (optional)",
           "threshold_noticeable": "Auffällig ab",
           "threshold_warning": "Warnung ab",
           "threshold_alarm": "Alarm ab",

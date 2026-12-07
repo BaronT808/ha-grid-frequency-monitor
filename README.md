@@ -76,8 +76,10 @@ review the code myself like a developer would.
 
 | Page | What you set there |
 |---|---|
-| Thresholds, sources & local sensors | Thresholds in mHz, hour-change filter, second-source confirmation, hold time, local sensors and tolerance, update interval, Gridradar token, netzfrequenzmessung.de |
+| Thresholds, sources & local sensors | Thresholds in mHz, hour-change filter, second-source confirmation, hold time, local sensors and tolerance, update interval, netzfrequenzmessung.de |
 | Notifications | From which status, all-clear, local mismatch, source failure, notify services, notify entities, critical push, voice announcement |
+
+The **Gridradar token** is changed in the three-dot menu of the entry: **Reconfigure**. Enter a new token, or leave the field empty to stop using Gridradar. If Gridradar rejects the token, Home Assistant asks for a new one by itself under **Settings**.
 
 ### 6. Data sources
 
@@ -98,9 +100,9 @@ review the code myself like a developer would.
 
 - All sources are queried over encrypted HTTPS, with certificate check. Nothing is sent to the sources
   except the request itself, and nothing about your home.
-- The Gridradar token is only sent to Gridradar, in the request header, never in a URL or the log. Like
-  every Home Assistant integration, it is stored in Home Assistant's configuration (`.storage`), so keep
-  your backups protected.
+- The Gridradar token is only sent to Gridradar, in the request header, never in a URL or the log. It is
+  stored with the credentials of the entry in Home Assistant's configuration (`.storage`), like every
+  Home Assistant integration does, and is never shown again in the dialogs. Keep your backups protected.
 - Answers from the sources are checked before use: values outside 45–55 Hz, timestamps in the future and
   answers over 5 MB are discarded, broken answers only affect that one source, and a requested pause is
   capped at 15 minutes. Error texts from a source are shortened and stripped of links before they show up
@@ -288,8 +290,10 @@ melden und testen, den Code selbst aber nicht wie ein Entwickler prüfen.
 
 | Seite | Was du dort einstellst |
 |---|---|
-| Grenzwerte, Quellen & lokale Sensoren | Grenzwerte in mHz, Stundenwechsel-Filter, Bestätigung durch zweite Quelle, Haltezeit, lokale Sensoren und Toleranz, Abfrageintervall, Gridradar-Token, netzfrequenzmessung.de |
+| Grenzwerte, Quellen & lokale Sensoren | Grenzwerte in mHz, Stundenwechsel-Filter, Bestätigung durch zweite Quelle, Haltezeit, lokale Sensoren und Toleranz, Abfrageintervall, netzfrequenzmessung.de |
 | Benachrichtigungen | Ab welchem Status, Entwarnung, lokale Abweichung, Quellen-Ausfall, Benachrichtigungsdienste, Benachrichtigungs-Entitäten, kritischer Push, Sprachdurchsage |
+
+Den **Gridradar-Token** änderst du im Drei-Punkte-Menü des Eintrags: **Neu konfigurieren**. Neuen Token eintragen oder das Feld leer lassen, um Gridradar nicht mehr zu nutzen. Lehnt Gridradar den Token ab, fragt Home Assistant von selbst unter **Einstellungen** nach einem neuen.
 
 ### 6. Datenquellen
 
@@ -311,9 +315,9 @@ melden und testen, den Code selbst aber nicht wie ein Entwickler prüfen.
 
 - Alle Quellen werden verschlüsselt über HTTPS abgefragt, mit Prüfung des Zertifikats. An die Quellen geht
   nur die Abfrage selbst, nichts über dein Zuhause.
-- Der Gridradar-Token geht nur an Gridradar, im Kopf der Anfrage, nie in einer URL oder im Log. Wie bei
-  jeder Home-Assistant-Integration liegt er in der Konfiguration von Home Assistant (`.storage`), deshalb
-  Backups geschützt aufbewahren.
+- Der Gridradar-Token geht nur an Gridradar, im Kopf der Anfrage, nie in einer URL oder im Log. Er liegt
+  wie bei jeder Home-Assistant-Integration bei den Zugangsdaten des Eintrags in der Konfiguration von
+  Home Assistant (`.storage`) und wird in den Dialogen nie wieder angezeigt. Backups geschützt aufbewahren.
 - Antworten der Quellen werden vor der Nutzung geprüft: Werte außerhalb von 45–55 Hz, Zeitstempel aus der
   Zukunft und Antworten über 5 MB werden verworfen, eine kaputte Antwort betrifft nur diese eine Quelle,
   und eine verlangte Pause dauert höchstens 15 Minuten. Fehlertexte einer Quelle werden gekürzt und von

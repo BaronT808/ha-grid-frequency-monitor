@@ -42,6 +42,20 @@
           "tts_entity": "Needed for announcements, e.g. Google Translate, Piper or Home Assistant Cloud.",
           "tts_media_players": "Announcements are short and spoken without emojis."
         }
+      },
+      "reauth_confirm": {
+        "title": "Gridradar token rejected",
+        "description": "Gridradar no longer accepts the stored token for {title}. Enter a new token, or leave the field empty to stop using Gridradar. The other sources keep running either way.",
+        "data": {
+          "gridradar_token": "Gridradar API token"
+        }
+      },
+      "reconfigure": {
+        "title": "Gridradar token",
+        "description": "Enter a new Gridradar API token for {title}, or leave the field empty to stop using Gridradar. The stored token is not shown.",
+        "data": {
+          "gridradar_token": "Gridradar API token"
+        }
       }
     },
     "error": {
@@ -50,7 +64,10 @@
       "tts_incomplete": "For announcements choose both a text-to-speech engine and at least one speaker."
     },
     "abort": {
-      "already_configured": "This synchronous area is already set up."
+      "already_configured": "This synchronous area is already set up.",
+      "reauth_successful": "The Gridradar token was updated.",
+      "reconfigure_successful": "The Gridradar token was updated.",
+      "reconfigure_not_supported": "There is nothing to reconfigure for this area. Use the options for all other settings."
     }
   },
   "options": {
@@ -83,7 +100,6 @@
         "title": "Grid Frequency Monitor options",
         "description": "Thresholds are deviations from 50 Hz in mHz (100 mHz = 0.1 Hz).",
         "data": {
-          "gridradar_token": "Gridradar API token (optional)",
           "threshold_noticeable": "Noticeable from",
           "threshold_warning": "Warning from",
           "threshold_alarm": "Alarm from",
