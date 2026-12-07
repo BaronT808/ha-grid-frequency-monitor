@@ -164,7 +164,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         # at the fastest one and only polls sources that are due.
         self.sources: dict[str, FrequencySource] = {}
         if self.area == AREA_CONTINENTAL_EUROPE:
-            token = (options.get(CONF_GRIDRADAR_TOKEN) or "").strip()
+            token = (entry.data.get(CONF_GRIDRADAR_TOKEN) or "").strip()
             if token:
                 self.sources[SOURCE_GRIDRADAR] = GridradarSource(session, token, scan)
             if use_fast:
@@ -179,6 +179,7 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
         self._available: dict[str, bool | None] = dict.fromkeys(self.sources)
         self._errors: dict[str, str] = {}
         self._failures: dict[str, int] = dict.fromkeys(self.sources, 0)
+        self._reauth_started = False
 
         self.thresholds = thresholds_from_options(self.area, options)
         self.ignore_hour_change = bool(
@@ -258,6 +259,11 @@ class GridFrequencyCoordinator(DataUpdateCoordinator[GridFrequencyData]):
                 continue
             except SourceAuthError as err:
                 self._set_available(source_id, False, f"authentication failed: {err}")
+                if source_id == SOURCE_GRIDRADAR and not self._reauth_started:
+                    # Ask once for a new token; Home Assistant shows the
+                    # request under Settings until it is answered.
+                    self._reauth_started = True
+                    self.config_entry.async_start_reauth(self.hass)
                 continue
             except SourceError as err:
                 self._failures[source_id] += 1

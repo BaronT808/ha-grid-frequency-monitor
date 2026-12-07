@@ -129,11 +129,6 @@ class FrequencySource:
     @staticmethod
     async def _read_body(response: aiohttp.ClientResponse) -> bytes:
         """Read the body, refusing answers larger than MAX_RESPONSE_BYTES."""
-        if (
-            response.content_length is not None
-            and response.content_length > MAX_RESPONSE_BYTES
-        ):
-            raise SourceError("response too large")
         body = bytearray()
         async for chunk in response.content.iter_chunked(64 * 1024):
             body.extend(chunk)

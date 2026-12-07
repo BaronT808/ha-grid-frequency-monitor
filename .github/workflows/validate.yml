@@ -36,3 +36,16 @@ jobs:
           python-version: "3.13"
       - run: pip install pytest
       - run: pytest -q tests
+
+  tests-ha:
+    # Flow tests inside a real Home Assistant (coordinator, setup, reauth)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pytest-homeassistant-custom-component
+      - run: pytest -q tests_ha
